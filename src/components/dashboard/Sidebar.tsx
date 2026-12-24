@@ -23,6 +23,7 @@ import {
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/contexts/AuthContext"
+import { useAppData } from "@/contexts/AppDataContext"
 import { BrandLogo } from "@/components/ui/BrandLogo"
 import type { UserRole } from "@/types"
 
@@ -86,6 +87,7 @@ export default function Sidebar({ open = false, onClose }: SidebarProps) {
   const pathname = usePathname()
   const router = useRouter()
   const { user, logout, switchDemoRole } = useAuth()
+  const { unreadMessages } = useAppData()
 
   // Pick sidebar navigation intuitively from active route or role
   const effectiveNav: NavItem[] = pathname?.startsWith("/dashboard/buyer")
@@ -158,9 +160,9 @@ export default function Sidebar({ open = false, onClose }: SidebarProps) {
                 <Icon className="w-[18px] h-[18px] shrink-0" />
                 <span className="truncate">{item.name}</span>
               </span>
-              {item.badge && (
+              {item.name === "Messages" && unreadMessages > 0 && (
                 <span className="w-5 h-5 rounded-full bg-red-500 text-white text-[11px] font-bold flex items-center justify-center shrink-0">
-                  {item.badge}
+                  {unreadMessages}
                 </span>
               )}
             </Link>

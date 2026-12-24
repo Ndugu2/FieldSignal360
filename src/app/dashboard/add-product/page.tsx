@@ -2,20 +2,14 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { CloudUpload, X, CheckCircle2 } from "lucide-react"
+import { CloudUpload, X, CheckCircle2, Tag } from "lucide-react"
 import { useAuth } from "@/contexts/AuthContext"
-import { UGANDA_DISTRICTS, getCropImage } from "@/lib/mock-data"
-
-const CROP_OPTIONS = [
-  "Tomatoes",
-  "Maize",
-  "Beans",
-  "Cassava",
-  "Bananas (Matooke)",
-  "Irish Potatoes",
-  "Onions",
-  "Coffee",
-]
+import {
+  UGANDA_DISTRICTS,
+  CROP_CATEGORIES_META,
+  getCategoryMeta,
+  getCropImage,
+} from "@/lib/mock-data"
 
 const UNIT_OPTIONS = ["kg", "bags", "crates", "bunches", "tonnes"]
 
@@ -23,17 +17,32 @@ export default function AddProducePage() {
   const router = useRouter()
   const { user, token } = useAuth()
   const [formData, setFormData] = useState({
-    cropName: "Tomatoes",
+    category: CROP_CATEGORIES_META[0].name,
+    cropName: CROP_CATEGORIES_META[0].crops[0],
     quantity: "100",
     unit: "kg",
-    price: "1500",
-    location: "Kampala",
+    price: "1200",
+    location: "Jinja",
+    harvestDate: "",
+    condition: "Fresh",
+    farmingMethod: "Organic",
     description: "",
   })
   const [images, setImages] = useState<string[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState("")
   const [success, setSuccess] = useState(false)
+
+  const activeCategory = getCategoryMeta(formData.category)
+
+  const handleCategoryChange = (nextCategoryName: string) => {
+    const meta = getCategoryMeta(nextCategoryName)
+    setFormData((prev) => ({
+      ...prev,
+      category: meta.name,
+      cropName: meta.crops[0] || "",
+    }))
+  }
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files
@@ -52,7 +61,7 @@ export default function AddProducePage() {
   }
 
   const previewImage =
-    images.length > 0 ? images[0] : getCropImage(formData.cropName || "Tomatoes")
+    images.length > 0 ? images[0] : getCropImage(formData.cropName || activeCategory.name)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -60,17 +69,6 @@ export default function AddProducePage() {
     setIsLoading(true)
 
     try {
-      const category =
-        formData.cropName === "Maize"
-          ? "Grains"
-          : formData.cropName === "Beans"
-          ? "Legumes"
-          : formData.cropName === "Cassava" || formData.cropName === "Irish Potatoes"
-          ? "Tubers"
-          : formData.cropName.includes("Banana")
-          ? "Fruits"
-          : "Vegetables"
-
       const response = await fetch("/api/products", {
         method: "POST",
         headers: {
@@ -81,14 +79,17 @@ export default function AddProducePage() {
           farmer_profile_id: user?.id ?? 1,
           farmer_name: user ? `${user.first_name} ${user.last_name}` : "John Okello",
           title: formData.cropName,
-          category,
+          category: formData.category,
           available_quantity: Number(formData.quantity),
           unit: formData.unit,
           price_per_unit: Number(formData.price),
           district: formData.location,
+          harvest_date: formData.harvestDate,
+          condition: formData.condition,
+          farming_method: formData.farmingMethod,
           description:
             formData.description ||
-            `Fresh Grade A ${formData.cropName} harvested in ${formData.location}.`,
+            `Fresh Grade A ${formData.cropName} (${formData.category}) harvested in ${formData.location}.`,
           images: images.length > 0 ? images : [getCropImage(formData.cropName)],
         }),
       })
@@ -100,7 +101,7 @@ export default function AddProducePage() {
 
       setSuccess(true)
       setTimeout(() => {
-        router.push("/marketplace")
+        router.push(`/marketplace?category=${activeCategory.id}`)
       }, 1200)
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed to publish listing")
@@ -117,7 +118,7 @@ export default function AddProducePage() {
             List Your Produce
           </h1>
           <p className="text-sm text-[#5A7265] mt-1">
-            Add harvest details so verified buyers across Uganda can order directly.
+            Select one of the 6 agricultural categories so buyers and processors can discover your crop easily.
           </p>
         </div>
 
@@ -130,16 +131,61 @@ export default function AddProducePage() {
         {success && (
           <div className="mb-5 px-4 py-3.5 rounded-xl bg-[#E6F5EC] border border-[#B2E2C5] text-[#063B22] text-sm font-medium flex items-center gap-2">
             <CheckCircle2 className="w-5 h-5 text-[#118A44]" />
-            Listing published successfully! Redirecting to the marketplace...
+            Listing published under <strong>{activeCategory.name}</strong>! Redirecting to the marketplace...
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-6">
+          {/* Category Segment Banner */}
+          <div className="p-4 rounded-xl bg-[#F3F7F4] border border-[#DCE8DF] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex items-start gap-2.5">
+              <Tag className="w-4 h-4 text-[#118A44] mt-0.5 shrink-0" />
+              <div>
+                <p className="text-xs font-bold text-[#063B22]">
+                  {activeCategory.name}{" "}
+                  <span
+                    className={`ml-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      activeCategory.priority === "High priority"
+                        ? "bg-[#E6F5EC] text-[#0E7A3D]"
+                        : "bg-indigo-100 text-indigo-800"
+                    }`}
+                  >
+                    {activeCategory.priority}
+                  </span>
+                </p>
+                <p className="text-xs text-[#5A7265] mt-0.5">
+                  Market segment: {activeCategory.marketSegment}
+                </p>
+              </div>
+            </div>
+            <span className="text-[11px] font-semibold text-[#118A44] shrink-0">
+              {activeCategory.easternHubs.join(" • ")}
+            </span>
+          </div>
+
           {/* Top split: form fields + live preview image (Screen 5) */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <div className="lg:col-span-8 space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-12 gap-4">
-                <div className="sm:col-span-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-[#063B22] mb-1.5">
+                    Agricultural Category <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    value={formData.category}
+                    onChange={(e) => handleCategoryChange(e.target.value)}
+                    required
+                    className="w-full h-11 px-3 rounded-xl border border-[#D4E2D9] bg-[#FAFDFB] text-sm text-[#0B2E1E] focus:outline-none focus:ring-2 focus:ring-[#118A44]/40 focus:border-[#118A44]"
+                  >
+                    {CROP_CATEGORIES_META.map((cat) => (
+                      <option key={cat.id} value={cat.name}>
+                        {cat.name} ({cat.priority})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
                   <label className="block text-xs font-bold text-[#063B22] mb-1.5">
                     Crop Name <span className="text-red-500">*</span>
                   </label>
@@ -149,15 +195,16 @@ export default function AddProducePage() {
                     required
                     className="w-full h-11 px-3 rounded-xl border border-[#D4E2D9] bg-[#FAFDFB] text-sm text-[#0B2E1E] focus:outline-none focus:ring-2 focus:ring-[#118A44]/40 focus:border-[#118A44]"
                   >
-                    <option value="">Select Crop</option>
-                    {CROP_OPTIONS.map((crop) => (
+                    {activeCategory.crops.map((crop) => (
                       <option key={crop} value={crop}>
                         {crop}
                       </option>
                     ))}
                   </select>
                 </div>
+              </div>
 
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-4">
                 <div className="sm:col-span-4">
                   <label className="block text-xs font-bold text-[#063B22] mb-1.5">
                     Quantity Available <span className="text-red-500">*</span>
@@ -189,10 +236,8 @@ export default function AddProducePage() {
                     ))}
                   </select>
                 </div>
-              </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
+                <div className="sm:col-span-5">
                   <label className="block text-xs font-bold text-[#063B22] mb-1.5">
                     Price per Unit (UGX) <span className="text-red-500">*</span>
                   </label>
@@ -205,23 +250,68 @@ export default function AddProducePage() {
                     className="w-full h-11 px-3.5 rounded-xl border border-[#D4E2D9] bg-[#FAFDFB] text-sm text-[#0B2E1E] focus:outline-none focus:ring-2 focus:ring-[#118A44]/40 focus:border-[#118A44]"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-[#063B22] mb-1.5">
+                  District / Location <span className="text-red-500">*</span>
+                </label>
+                <select
+                  value={formData.location}
+                  onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+                  required
+                  className="w-full h-11 px-3 rounded-xl border border-[#D4E2D9] bg-[#FAFDFB] text-sm text-[#0B2E1E] focus:outline-none focus:ring-2 focus:ring-[#118A44]/40 focus:border-[#118A44]"
+                >
+                  {UGANDA_DISTRICTS.map((d) => (
+                    <option key={d} value={d}>
+                      {d}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* New Filter Fields */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-[#063B22] mb-1.5">
+                    Harvest Date
+                  </label>
+                  <input
+                    type="date"
+                    value={formData.harvestDate}
+                    onChange={(e) => setFormData({ ...formData, harvestDate: e.target.value })}
+                    className="w-full h-11 px-3 rounded-xl border border-[#D4E2D9] bg-[#FAFDFB] text-sm text-[#0B2E1E] focus:outline-none focus:ring-2 focus:ring-[#118A44]/40 focus:border-[#118A44]"
+                  />
+                </div>
 
                 <div>
                   <label className="block text-xs font-bold text-[#063B22] mb-1.5">
-                    Location <span className="text-red-500">*</span>
+                    Condition <span className="text-red-500">*</span>
                   </label>
                   <select
-                    value={formData.location}
-                    onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+                    value={formData.condition}
+                    onChange={(e) => setFormData({ ...formData, condition: e.target.value })}
                     required
                     className="w-full h-11 px-3 rounded-xl border border-[#D4E2D9] bg-[#FAFDFB] text-sm text-[#0B2E1E] focus:outline-none focus:ring-2 focus:ring-[#118A44]/40 focus:border-[#118A44]"
                   >
-                    <option value="">Select Location</option>
-                    {UGANDA_DISTRICTS.map((d) => (
-                      <option key={d} value={d}>
-                        {d}
-                      </option>
-                    ))}
+                    <option value="Fresh">Fresh</option>
+                    <option value="Dried">Dried</option>
+                    <option value="Processed">Processed</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-[#063B22] mb-1.5">
+                    Farming Method <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    value={formData.farmingMethod}
+                    onChange={(e) => setFormData({ ...formData, farmingMethod: e.target.value })}
+                    required
+                    className="w-full h-11 px-3 rounded-xl border border-[#D4E2D9] bg-[#FAFDFB] text-sm text-[#0B2E1E] focus:outline-none focus:ring-2 focus:ring-[#118A44]/40 focus:border-[#118A44]"
+                  >
+                    <option value="Organic">Organic</option>
+                    <option value="Conventional">Conventional</option>
                   </select>
                 </div>
               </div>
@@ -232,7 +322,7 @@ export default function AddProducePage() {
                 </label>
                 <textarea
                   rows={4}
-                  placeholder="Describe your produce..."
+                  placeholder="Describe variety, moisture level, packaging, harvest date..."
                   value={formData.description}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                   className="w-full p-3.5 rounded-xl border border-[#D4E2D9] bg-[#FAFDFB] text-sm text-[#0B2E1E] placeholder:text-[#7A9083] focus:outline-none focus:ring-2 focus:ring-[#118A44]/40 focus:border-[#118A44]"
@@ -243,12 +333,15 @@ export default function AddProducePage() {
             {/* Right Preview Photo Card */}
             <div className="lg:col-span-4">
               <div className="rounded-2xl overflow-hidden border border-[#DCE8DF] shadow-sm bg-[#F3F7F4]">
-                <div className="aspect-[4/3] overflow-hidden">
+                <div className="relative aspect-[4/3] overflow-hidden">
                   <img
                     src={previewImage}
                     alt={formData.cropName || "Produce preview"}
                     className="w-full h-full object-cover"
                   />
+                  <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-white/95 text-[#063B22] text-[10px] font-bold shadow">
+                    {activeCategory.shortName}
+                  </span>
                 </div>
                 <div className="p-3.5 bg-white">
                   <p className="text-sm font-extrabold text-[#063B22]">

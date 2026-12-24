@@ -131,6 +131,7 @@ export function SalesTrendChart() {
               fontSize="11"
               fontWeight="700"
               fill="#FFFFFF"
+              className="sales-tooltip-text"
             >
               {activePoint.label}
             </text>
@@ -172,14 +173,24 @@ export function CropPriceTrendsChart({ period }: { period: string }) {
           : [1300, 1420, 1550, 1620, 1700, 1800],
     },
     {
-      name: "Tomatoes",
+      name: "Coffee",
       color: "#DC2626",
       values:
         period === "Last 3 Months"
-          ? [1120, 1180, 1200]
+          ? [4200, 4350, 4500]
           : period === "Last 12 Months"
-          ? [980, 1060, 1150, 1090, 1160, 1200]
-          : [950, 1080, 1020, 1140, 1180, 1200],
+          ? [3500, 3800, 4100, 4200, 4350, 4500]
+          : [3500, 3700, 3900, 4200, 4350, 4500],
+    },
+    {
+      name: "Groundnuts",
+      color: "#F59E0B",
+      values:
+        period === "Last 3 Months"
+          ? [2000, 2100, 2200]
+          : period === "Last 12 Months"
+          ? [1700, 1800, 1900, 2000, 2100, 2200]
+          : [1700, 1800, 1900, 2000, 2100, 2200],
     },
   ]
 

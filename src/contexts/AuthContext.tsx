@@ -20,6 +20,7 @@ interface AuthContextType {
   register: (data: RegisterData) => Promise<User>
   logout: () => void
   switchDemoRole: (role: UserRole) => void
+  updateProfile: (patch: Partial<User>) => void
   isAuthenticated: boolean
   isLoading: boolean
 }
@@ -153,6 +154,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem('userRole', demoUser.role)
   }
 
+  const updateProfile = (patch: Partial<User>) => {
+    setUser((prev) => {
+      const base = prev || DEMO_FALLBACK_USERS.farmer
+      const updated: User = { ...base, ...patch, updated_at: new Date().toISOString() }
+      localStorage.setItem('user', JSON.stringify(updated))
+      return updated
+    })
+  }
+
   const logout = () => {
     setUser(null)
     setToken(null)
@@ -170,6 +180,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         register,
         logout,
         switchDemoRole,
+        updateProfile,
         isAuthenticated: !!user,
         isLoading,
       }}
