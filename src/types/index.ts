@@ -75,6 +75,9 @@ export interface ProduceListing {
   is_negotiable: boolean
   harvest_date?: string
   quality_grade?: string
+  farming_method?: 'Organic' | 'Conventional'
+  is_method_verified?: boolean
+  product_form?: 'Fresh' | 'Dried' | 'Processed'
   rating?: number
   reviews_count?: number
   images?: string

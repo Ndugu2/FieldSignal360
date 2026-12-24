@@ -32,12 +32,14 @@ export function UgandaMap() {
           stroke="#4BA871"
           strokeWidth="2.5"
           strokeLinejoin="round"
+          className="uganda-map-outline"
         />
         {/* Subtle Lake Victoria shape */}
         <path
           d="M126 184 C146 182, 166 184, 178 198 C164 210, 138 212, 122 204 Z"
           fill="#99D8C9"
           fillOpacity="0.65"
+          className="uganda-lake"
         />
 
         {/* Regional pins */}

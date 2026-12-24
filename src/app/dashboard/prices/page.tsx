@@ -12,6 +12,10 @@ const REGIONAL_PRICES = [
   { crop: "Beans", kampala: "UGX 1,800", jinja: "UGX 1,750", mbale: "UGX 1,850", change: "+6%", demand: "High" },
   { crop: "Tomatoes", kampala: "UGX 1,200", jinja: "UGX 1,150", mbale: "UGX 1,280", change: "+5%", demand: "Medium" },
   { crop: "Cassava", kampala: "UGX 1,000", jinja: "UGX 950", mbale: "UGX 980", change: "+3%", demand: "Steady" },
+  { crop: "Groundnuts", kampala: "UGX 2,200", jinja: "UGX 2,150", mbale: "UGX 2,300", change: "+10%", demand: "High" },
+  { crop: "Rice", kampala: "UGX 1,600", jinja: "UGX 1,550", mbale: "UGX 1,620", change: "+7%", demand: "High" },
+  { crop: "Coffee", kampala: "UGX 4,500", jinja: "UGX 4,200", mbale: "UGX 4,800", change: "+15%", demand: "Very High" },
+  { crop: "Bananas", kampala: "UGX 800", jinja: "UGX 750", mbale: "UGX 850", change: "+2%", demand: "Medium" },
 ]
 
 export default function MarketIntelligencePage() {
@@ -20,7 +24,8 @@ export default function MarketIntelligencePage() {
   const priceKpis = [
     { label: "Maize Price", value: "UGX 1,450/kg", change: "8%" },
     { label: "Beans Price", value: "UGX 1,800/kg", change: "6%" },
-    { label: "Tomatoes Price", value: "UGX 1,200/kg", change: "5%" },
+    { label: "Coffee Price", value: "UGX 4,500/kg", change: "15%" },
+    { label: "Groundnuts", value: "UGX 2,200/kg", change: "10%" },
   ]
 
   return (
@@ -97,7 +102,11 @@ export default function MarketIntelligencePage() {
               </span>
               <span className="flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded-full bg-[#DC2626]" />
-                Tomatoes
+                Coffee
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#F59E0B]" />
+                Groundnuts
               </span>
             </div>
           </div>

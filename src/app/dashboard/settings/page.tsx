@@ -1,12 +1,14 @@
 "use client"
 
 import { useState } from "react"
-import { User, Bell, Shield, CheckCircle2 } from "lucide-react"
+import { User, Bell, Shield, CheckCircle2, Sun, Moon } from "lucide-react"
 import { useAuth } from "@/contexts/AuthContext"
+import { useTheme } from "@/contexts/ThemeContext"
 import { UGANDA_DISTRICTS } from "@/lib/mock-data"
 
 export default function SettingsPage() {
   const { user } = useAuth()
+  const { theme, setTheme } = useTheme()
   const [savedBanner, setSavedBanner] = useState(false)
 
   const [profile, setProfile] = useState({
@@ -116,6 +118,61 @@ export default function SettingsPage() {
                 className="w-full h-10 px-3.5 rounded-xl border border-[#D4E2D9] bg-[#FAFDFB] text-sm focus:outline-none focus:ring-2 focus:ring-[#118A44]/40"
               />
             </div>
+          </div>
+        </section>
+
+        {/* Appearance (Light / Dark Mode) */}
+        <section className="bg-white rounded-2xl border border-[#E2EBE5] shadow-sm p-6 space-y-4">
+          <div className="flex items-center gap-2.5 pb-3 border-b border-[#EEF4F0]">
+            <div className="w-9 h-9 rounded-xl bg-[#E6F5EC] flex items-center justify-center">
+              {theme === "dark" ? (
+                <Moon className="w-4 h-4 text-[#0E7A3D]" />
+              ) : (
+                <Sun className="w-4 h-4 text-[#0E7A3D]" />
+              )}
+            </div>
+            <div>
+              <h2 className="text-base font-extrabold text-[#063B22]">Appearance</h2>
+              <p className="text-xs text-[#5A7265]">Switch between light and forest-dark mode</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => setTheme("light")}
+              className={`flex items-center gap-3 p-4 rounded-xl border text-left transition-all ${
+                theme === "light"
+                  ? "border-[#118A44] bg-[#E6F5EC] ring-1 ring-[#118A44]"
+                  : "border-[#DCE8DF] bg-[#FAFDFB] hover:bg-[#F3F7F4]"
+              }`}
+            >
+              <div className="w-9 h-9 rounded-lg bg-white border border-[#DCE8DF] flex items-center justify-center shrink-0">
+                <Sun className="w-4 h-4 text-amber-500" />
+              </div>
+              <div>
+                <p className="text-sm font-bold text-[#063B22]">Light Mode</p>
+                <p className="text-xs text-[#5A7265]">Clean bright daylight theme</p>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setTheme("dark")}
+              className={`flex items-center gap-3 p-4 rounded-xl border text-left transition-all ${
+                theme === "dark"
+                  ? "border-[#118A44] bg-[#E6F5EC] ring-1 ring-[#118A44]"
+                  : "border-[#DCE8DF] bg-[#FAFDFB] hover:bg-[#F3F7F4]"
+              }`}
+            >
+              <div className="w-9 h-9 rounded-lg bg-[#063B22] flex items-center justify-center shrink-0">
+                <Moon className="w-4 h-4 text-emerald-300" />
+              </div>
+              <div>
+                <p className="text-sm font-bold text-[#063B22]">Dark Mode</p>
+                <p className="text-xs text-[#5A7265]">Forest-dark low-glare theme</p>
+              </div>
+            </button>
           </div>
         </section>
 

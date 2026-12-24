@@ -12,6 +12,7 @@ import {
 } from "lucide-react"
 import Navbar from "@/components/layout/Navbar"
 import Footer from "@/components/layout/Footer"
+import { CROP_CATEGORIES_META } from "@/lib/mock-data"
 
 export default function Home() {
   const impactStats = [
@@ -223,6 +224,69 @@ export default function Home() {
                 </Link>
               )
             })}
+          </div>
+        </div>
+      </section>
+
+      {/* Six-Category Eastern Uganda Classification */}
+      <section className="py-16 bg-white border-t border-[#E6EFE9]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+            <div>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#063B22]">
+                Six Agricultural Market Categories
+              </h2>
+              <p className="text-[#4A6557] text-sm mt-1.5 max-w-2xl">
+                Structured for Eastern Uganda&apos;s crop portfolio — starting with high-priority food crops and expanding into cash and industrial markets.
+              </p>
+            </div>
+            <Link
+              href="/marketplace"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#118A44] hover:text-[#063B22]"
+            >
+              Browse All Categories <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {CROP_CATEGORIES_META.map((cat) => (
+              <Link
+                key={cat.id}
+                href={`/marketplace?category=${cat.id}`}
+                className="bg-white rounded-2xl overflow-hidden border border-[#E2EBE5] shadow-sm hover:shadow-md hover:border-[#118A44] transition-all flex flex-col group"
+              >
+                <div className="relative h-36 overflow-hidden bg-[#F2F6F3]">
+                  <img
+                    src={cat.image}
+                    alt={cat.name}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  />
+                  <span
+                    className={`absolute top-3 left-3 px-2.5 py-0.5 rounded-full text-[11px] font-bold shadow-xs ${
+                      cat.priority === "High priority"
+                        ? "bg-[#E6F5EC] text-[#0E7A3D]"
+                        : "bg-indigo-100 text-indigo-800"
+                    }`}
+                  >
+                    {cat.priority}
+                  </span>
+                </div>
+                <div className="p-5 flex-1 flex flex-col">
+                  <h3 className="text-base font-extrabold text-[#063B22] group-hover:text-[#118A44] transition-colors">
+                    {cat.name}
+                  </h3>
+                  <p className="text-xs font-semibold text-[#118A44] mt-1">
+                    {cat.crops.join(", ")}
+                  </p>
+                  <p className="text-xs text-[#4A6557] mt-2 leading-relaxed flex-1">
+                    {cat.marketSegment}
+                  </p>
+                  <p className="text-[11px] text-[#5A7265] mt-3 pt-3 border-t border-[#EEF4F0]">
+                    Hubs: {cat.easternHubs.join(" • ")}
+                  </p>
+                </div>
+              </Link>
+            ))}
           </div>
         </div>
       </section>

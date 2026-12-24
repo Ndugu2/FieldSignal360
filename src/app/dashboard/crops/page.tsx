@@ -9,11 +9,17 @@ import {
   MapPin,
   X,
 } from "lucide-react"
-import { getCropImage, UGANDA_DISTRICTS } from "@/lib/mock-data"
+import {
+  CROP_CATEGORIES_META,
+  getCategoryMeta,
+  getCropImage,
+  UGANDA_DISTRICTS,
+} from "@/lib/mock-data"
 
 interface CropRecord {
   id: number
   name: string
+  category: string
   variety: string
   district: string
   acreage: string
@@ -29,6 +35,7 @@ const INITIAL_CROPS: CropRecord[] = [
   {
     id: 1,
     name: "Maize",
+    category: "Cereals and grains",
     variety: "Longe 10H Hybrid",
     district: "Jinja",
     acreage: "1.5 Acres",
@@ -41,22 +48,24 @@ const INITIAL_CROPS: CropRecord[] = [
   },
   {
     id: 2,
-    name: "Beans",
-    variety: "NABE 15 (Nambale)",
-    district: "Mbale",
+    name: "Groundnuts",
+    category: "Legumes and oilseeds",
+    variety: "Serenut 8R",
+    district: "Soroti",
     acreage: "0.8 Acres",
     plantedDate: "Oct 05, 2026",
     expectedHarvest: "Jan 02, 2027",
     stage: "Flowering",
-    health: 88,
+    health: 89,
     moisture: 71,
     image: "/images/beans.jpg",
   },
   {
     id: 3,
     name: "Tomatoes",
+    category: "Vegetables",
     variety: "Assila F1",
-    district: "Kampala",
+    district: "Mbale",
     acreage: "0.5 Acres",
     plantedDate: "Oct 12, 2026",
     expectedHarvest: "Dec 30, 2026",
@@ -68,6 +77,7 @@ const INITIAL_CROPS: CropRecord[] = [
   {
     id: 4,
     name: "Cassava",
+    category: "Roots and tubers",
     variety: "NAROCASS 1",
     district: "Iganga",
     acreage: "1.2 Acres",
@@ -77,6 +87,34 @@ const INITIAL_CROPS: CropRecord[] = [
     health: 86,
     moisture: 58,
     image: "/images/cassava.jpg",
+  },
+  {
+    id: 5,
+    name: "Bananas",
+    category: "Fruits",
+    variety: "Mbwazirume (Matooke)",
+    district: "Mbale",
+    acreage: "1.0 Acres",
+    plantedDate: "Mar 12, 2026",
+    expectedHarvest: "Jan 22, 2027",
+    stage: "Vegetative",
+    health: 90,
+    moisture: 69,
+    image: "/images/marketplace-banner.jpg",
+  },
+  {
+    id: 6,
+    name: "Coffee",
+    category: "Cash and industrial crops",
+    variety: "Bugisu Arabica SL14",
+    district: "Kapchorwa",
+    acreage: "1.6 Acres",
+    plantedDate: "Apr 01, 2025",
+    expectedHarvest: "Feb 15, 2027",
+    stage: "Flowering",
+    health: 93,
+    moisture: 66,
+    image: "/images/auth-farm-hills.jpg",
   },
 ]
 
@@ -95,20 +133,30 @@ function stageBadge(stage: CropRecord["stage"]) {
 
 export default function CropsPage() {
   const [crops, setCrops] = useState<CropRecord[]>(INITIAL_CROPS)
+  const [activeCategory, setActiveCategory] = useState<string>("All")
   const [modalOpen, setModalOpen] = useState(false)
   const [newCrop, setNewCrop] = useState({
-    name: "Tomatoes",
+    category: CROP_CATEGORIES_META[0].name,
+    name: CROP_CATEGORIES_META[0].crops[0],
     variety: "",
     district: "Jinja",
     acreage: "0.5",
     expectedHarvest: "2027-03-20",
   })
 
+  const modalCategoryMeta = getCategoryMeta(newCrop.category)
+
+  const filteredCrops =
+    activeCategory === "All"
+      ? crops
+      : crops.filter((c) => c.category === activeCategory)
+
   const handleAdd = (e: React.FormEvent) => {
     e.preventDefault()
     const created: CropRecord = {
       id: Date.now(),
       name: newCrop.name,
+      category: newCrop.category,
       variety: newCrop.variety || "Local Improved Variety",
       district: newCrop.district,
       acreage: `${newCrop.acreage} Acres`,
@@ -121,7 +169,14 @@ export default function CropsPage() {
     }
     setCrops((prev) => [created, ...prev])
     setModalOpen(false)
-    setNewCrop({ name: "Tomatoes", variety: "", district: "Jinja", acreage: "0.5", expectedHarvest: "2027-03-20" })
+    setNewCrop({
+      category: CROP_CATEGORIES_META[0].name,
+      name: CROP_CATEGORIES_META[0].crops[0],
+      variety: "",
+      district: "Jinja",
+      acreage: "0.5",
+      expectedHarvest: "2027-03-20",
+    })
   }
 
   return (
@@ -132,7 +187,7 @@ export default function CropsPage() {
             My Crops
           </h1>
           <p className="text-sm text-[#4A6557] mt-1">
-            Track planting schedules, crop growth stages, moisture levels, and expected harvests.
+            Register and manage farm plots organized across all 6 agricultural categories.
           </p>
         </div>
 
@@ -145,69 +200,111 @@ export default function CropsPage() {
         </button>
       </div>
 
+      {/* Category Filter Pills */}
+      <div className="flex flex-wrap gap-2">
+        <button
+          onClick={() => setActiveCategory("All")}
+          className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
+            activeCategory === "All"
+              ? "bg-[#0E7A3D] text-white"
+              : "bg-white border border-[#DCE8DF] text-[#375245] hover:bg-[#E6F5EC]"
+          }`}
+        >
+          All Categories ({crops.length})
+        </button>
+        {CROP_CATEGORIES_META.map((cat) => {
+          const count = crops.filter((c) => c.category === cat.name).length
+          return (
+            <button
+              key={cat.id}
+              onClick={() => setActiveCategory(cat.name)}
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
+                activeCategory === cat.name
+                  ? "bg-[#0E7A3D] text-white"
+                  : "bg-white border border-[#DCE8DF] text-[#375245] hover:bg-[#E6F5EC]"
+              }`}
+            >
+              {cat.shortName} ({count})
+            </button>
+          )
+        })}
+      </div>
+
       {/* Crop Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        {crops.map((crop) => (
-          <div
-            key={crop.id}
-            className="bg-white rounded-2xl border border-[#E2EBE5] shadow-sm overflow-hidden flex flex-col sm:flex-row"
-          >
-            <div className="sm:w-44 h-44 sm:h-auto shrink-0 bg-[#F2F6F3]">
-              <img
-                src={crop.image}
-                alt={crop.name}
-                className="w-full h-full object-cover"
-              />
-            </div>
-            <div className="p-5 flex-1 flex flex-col justify-between space-y-3">
-              <div>
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <h3 className="text-lg font-extrabold text-[#063B22]">{crop.name}</h3>
-                    <p className="text-xs text-[#5A7265]">{crop.variety}</p>
+        {filteredCrops.map((crop) => {
+          const meta = getCategoryMeta(crop.category)
+          return (
+            <div
+              key={crop.id}
+              className="bg-white rounded-2xl border border-[#E2EBE5] shadow-sm overflow-hidden flex flex-col sm:flex-row"
+            >
+              <div className="sm:w-44 h-44 sm:h-auto shrink-0 bg-[#F2F6F3]">
+                <img
+                  src={crop.image}
+                  alt={crop.name}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <div className="p-5 flex-1 flex flex-col justify-between space-y-3">
+                <div>
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <span
+                        className={`inline-block mb-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          meta.priority === "High priority"
+                            ? "bg-[#E6F5EC] text-[#0E7A3D]"
+                            : "bg-indigo-100 text-indigo-800"
+                        }`}
+                      >
+                        {meta.shortName} • {meta.priority}
+                      </span>
+                      <h3 className="text-lg font-extrabold text-[#063B22]">{crop.name}</h3>
+                      <p className="text-xs text-[#5A7265]">{crop.variety}</p>
+                    </div>
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold shrink-0 ${stageBadge(crop.stage)}`}
+                    >
+                      {crop.stage}
+                    </span>
                   </div>
-                  <span
-                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold shrink-0 ${stageBadge(crop.stage)}`}
-                  >
-                    {crop.stage}
-                  </span>
+
+                  <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-[#375245]">
+                    <span className="flex items-center gap-1.5">
+                      <MapPin className="w-3.5 h-3.5 text-[#118A44]" />
+                      {crop.district}
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <Sprout className="w-3.5 h-3.5 text-[#118A44]" />
+                      {crop.acreage}
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <Droplets className="w-3.5 h-3.5 text-blue-600" />
+                      Moisture: {crop.moisture}%
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <Calendar className="w-3.5 h-3.5 text-[#118A44]" />
+                      {crop.expectedHarvest}
+                    </span>
+                  </div>
                 </div>
 
-                <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-[#375245]">
-                  <span className="flex items-center gap-1.5">
-                    <MapPin className="w-3.5 h-3.5 text-[#118A44]" />
-                    {crop.district}
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <Sprout className="w-3.5 h-3.5 text-[#118A44]" />
-                    {crop.acreage}
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <Droplets className="w-3.5 h-3.5 text-blue-600" />
-                    Moisture: {crop.moisture}%
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <Calendar className="w-3.5 h-3.5 text-[#118A44]" />
-                    {crop.expectedHarvest}
-                  </span>
-                </div>
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between text-xs font-semibold mb-1.5">
-                  <span className="text-[#5A7265]">Crop Health Index</span>
-                  <span className="text-[#063B22]">{crop.health}%</span>
-                </div>
-                <div className="w-full h-2 bg-[#E6EFE9] rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-gradient-to-r from-[#0E7A3D] to-[#22C55E] rounded-full"
-                    style={{ width: `${crop.health}%` }}
-                  />
+                <div>
+                  <div className="flex items-center justify-between text-xs font-semibold mb-1.5">
+                    <span className="text-[#5A7265]">Crop Health Index</span>
+                    <span className="text-[#063B22]">{crop.health}%</span>
+                  </div>
+                  <div className="w-full h-2 bg-[#E6EFE9] rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-gradient-to-r from-[#0E7A3D] to-[#22C55E] rounded-full"
+                      style={{ width: `${crop.health}%` }}
+                    />
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        ))}
+          )
+        })}
       </div>
 
       {/* Add Crop Modal */}
@@ -233,16 +330,41 @@ export default function CropsPage() {
             </div>
 
             <div>
+              <label className="block text-xs font-bold text-[#063B22] mb-1">
+                Agricultural Category
+              </label>
+              <select
+                value={newCrop.category}
+                onChange={(e) => {
+                  const meta = getCategoryMeta(e.target.value)
+                  setNewCrop({
+                    ...newCrop,
+                    category: meta.name,
+                    name: meta.crops[0] || "",
+                  })
+                }}
+                className="w-full h-10 px-3 rounded-xl border border-[#D4E2D9] bg-[#FAFDFB] text-sm"
+              >
+                {CROP_CATEGORIES_META.map((cat) => (
+                  <option key={cat.id} value={cat.name}>
+                    {cat.name} ({cat.priority})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
               <label className="block text-xs font-bold text-[#063B22] mb-1">Crop</label>
               <select
                 value={newCrop.name}
                 onChange={(e) => setNewCrop({ ...newCrop, name: e.target.value })}
                 className="w-full h-10 px-3 rounded-xl border border-[#D4E2D9] bg-[#FAFDFB] text-sm"
               >
-                <option value="Tomatoes">Tomatoes</option>
-                <option value="Maize">Maize</option>
-                <option value="Beans">Beans</option>
-                <option value="Cassava">Cassava</option>
+                {modalCategoryMeta.crops.map((crop) => (
+                  <option key={crop} value={crop}>
+                    {crop}
+                  </option>
+                ))}
               </select>
             </div>
 

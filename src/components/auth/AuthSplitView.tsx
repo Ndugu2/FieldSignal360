@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import {
@@ -14,6 +14,7 @@ import {
 } from "lucide-react"
 import { useAuth } from "@/contexts/AuthContext"
 import { BrandLogo } from "@/components/ui/BrandLogo"
+import { ThemeToggle } from "@/components/ui/ThemeToggle"
 import type { UserRole } from "@/types"
 
 interface AuthSplitViewProps {
@@ -44,6 +45,15 @@ export function AuthSplitView({ initialTab = "login" }: AuthSplitViewProps) {
     password: "",
     confirmPassword: "",
   })
+
+  useEffect(() => {
+    if (typeof window === "undefined") return
+    const params = new URLSearchParams(window.location.search)
+    const roleParam = params.get("role")
+    if (roleParam && ["farmer", "buyer", "ngo", "admin"].includes(roleParam)) {
+      setRegData((prev) => ({ ...prev, role: roleParam as UserRole }))
+    }
+  }, [])
 
   const redirectForRole = (role: string) => {
     if (role === "buyer") router.push("/dashboard/buyer")
@@ -120,7 +130,10 @@ export function AuthSplitView({ initialTab = "login" }: AuthSplitViewProps) {
         </div>
 
         {/* Right Form Panel */}
-        <div className="md:col-span-7 p-6 sm:p-10 flex flex-col justify-center">
+        <div className="md:col-span-7 p-6 sm:p-10 flex flex-col justify-center relative">
+          <div className="flex justify-end mb-2 -mt-2">
+            <ThemeToggle showLabel />
+          </div>
           {/* Tabs */}
           <div className="grid grid-cols-2 border-b border-[#E2EBE5] mb-7">
             <button

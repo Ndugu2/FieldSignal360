@@ -36,6 +36,8 @@ export function BrandLogo({
     >
       <svg
         viewBox="0 0 40 40"
+        width={size === 'sm' ? 28 : size === 'lg' ? 48 : 36}
+        height={size === 'sm' ? 28 : size === 'lg' ? 48 : 36}
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         className={cn(iconSizes[size], 'shrink-0')}

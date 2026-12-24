@@ -1,35 +1,46 @@
 import { NextResponse } from 'next/server'
-import type { Order, OrderItem, ApiResponse } from '@/types'
+import type { Order, ApiResponse } from '@/types'
 
-// Mock database - in production, this would be a real database
 let orders: Order[] = [
   {
     id: 1,
     buyer_profile_id: 2,
-    order_number: 'ORD-001',
-    total_amount: 45.00,
-    currency: 'USD',
-    status: 'confirmed',
-    shipping_address: '123 Main St, Lagos, Nigeria',
-    billing_address: '123 Main St, Lagos, Nigeria',
-    notes: 'Please deliver before 5 PM',
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString()
-  }
-]
-
-let orderItems: OrderItem[] = [
+    order_number: 'ORD-2401',
+    total_amount: 240000,
+    currency: 'UGX',
+    status: 'pending',
+    shipping_address: 'Kampala Grain Hub, Kampala, Uganda',
+    billing_address: 'Kampala Grain Hub, Kampala, Uganda',
+    notes: 'Dry yellow maize (2 bags / 200 kg), moisture under 13%.',
+    created_at: '2026-12-24T12:00:00.000Z',
+    updated_at: '2026-12-24T12:00:00.000Z',
+  },
   {
-    id: 1,
-    order_id: 1,
-    produce_listing_id: 1,
-    quantity: 10,
-    unit: 'kg',
-    price_per_unit: 4.50,
-    total_price: 45.00,
-    currency: 'USD',
-    created_at: new Date().toISOString()
-  }
+    id: 2,
+    buyer_profile_id: 2,
+    order_number: 'ORD-2400',
+    total_amount: 540000,
+    currency: 'UGX',
+    status: 'confirmed',
+    shipping_address: 'Mary Wanyama Wholesale, Mbale, Uganda',
+    billing_address: 'Mary Wanyama Wholesale, Mbale, Uganda',
+    notes: 'Sorted red speckled beans (3 bags / 300 kg).',
+    created_at: '2026-12-24T10:30:00.000Z',
+    updated_at: '2026-12-24T11:00:00.000Z',
+  },
+  {
+    id: 3,
+    buyer_profile_id: 2,
+    order_number: 'ORD-2395',
+    total_amount: 500000,
+    currency: 'UGX',
+    status: 'delivered',
+    shipping_address: 'Busoga Foods Ltd, Iganga, Uganda',
+    billing_address: 'Busoga Foods Ltd, Iganga, Uganda',
+    notes: 'Fresh cassava tubers (5 bags / 500 kg). Delivered and inspected.',
+    created_at: '2026-12-23T09:00:00.000Z',
+    updated_at: '2026-12-23T16:00:00.000Z',
+  },
 ]
 
 export async function GET(request: Request) {
@@ -37,19 +48,19 @@ export async function GET(request: Request) {
   const buyerId = searchParams.get('buyer_id')
   const status = searchParams.get('status')
 
-  let filteredOrders = orders
+  let filteredOrders = [...orders]
 
   if (buyerId) {
-    filteredOrders = filteredOrders.filter(o => o.buyer_profile_id === parseInt(buyerId))
+    filteredOrders = filteredOrders.filter((o) => o.buyer_profile_id === parseInt(buyerId, 10))
   }
 
   if (status) {
-    filteredOrders = filteredOrders.filter(o => o.status === status)
+    filteredOrders = filteredOrders.filter((o) => o.status === status)
   }
 
   const response: ApiResponse<Order[]> = {
     success: true,
-    data: filteredOrders
+    data: filteredOrders,
   }
   return NextResponse.json(response)
 }
@@ -58,74 +69,96 @@ export async function POST(request: Request) {
   try {
     const body = await request.json()
     const {
-      buyer_profile_id,
+      buyer_profile_id = 2,
       items,
-      shipping_address,
+      total_amount: providedTotal,
+      shipping_address = 'Kampala, Uganda',
       billing_address,
-      notes
+      notes = '',
     } = body
 
-    // Validate input
-    if (!buyer_profile_id || !items || !Array.isArray(items) || items.length === 0) {
+    const computedTotal =
+      Array.isArray(items) && items.length > 0
+        ? items.reduce(
+            (sum: number, item: { quantity?: number; price_per_unit?: number }) =>
+              sum + Number(item.quantity || 1) * Number(item.price_per_unit || 0),
+            0
+          )
+        : Number(providedTotal || 0)
+
+    if (!computedTotal || computedTotal <= 0) {
       const response: ApiResponse<null> = {
         success: false,
-        error: 'Missing required fields'
+        error: 'Valid order items or total_amount are required',
       }
       return NextResponse.json(response, { status: 400 })
     }
 
-    // Calculate total amount
-    const total_amount = items.reduce((sum: number, item: any) => {
-      return sum + (item.quantity * item.price_per_unit)
-    }, 0)
+    const order_number = `ORD-${2402 + orders.length}`
 
-    // Generate order number
-    const order_number = `ORD-${String(orders.length + 1).padStart(3, '0')}`
-
-    // Create new order
     const newOrder: Order = {
       id: orders.length + 1,
-      buyer_profile_id,
+      buyer_profile_id: Number(buyer_profile_id),
       order_number,
-      total_amount,
-      currency: 'USD',
+      total_amount: computedTotal,
+      currency: 'UGX',
       status: 'pending',
       shipping_address,
       billing_address: billing_address || shipping_address,
       notes,
       created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
+      updated_at: new Date().toISOString(),
     }
 
-    orders.push(newOrder)
-
-    // Create order items
-    items.forEach((item: any) => {
-      const newOrderItem: OrderItem = {
-        id: orderItems.length + 1,
-        order_id: newOrder.id,
-        produce_listing_id: item.produce_listing_id,
-        quantity: item.quantity,
-        unit: item.unit,
-        price_per_unit: item.price_per_unit,
-        total_price: item.quantity * item.price_per_unit,
-        currency: 'USD',
-        created_at: new Date().toISOString()
-      }
-      orderItems.push(newOrderItem)
-    })
+    orders.unshift(newOrder)
 
     const response: ApiResponse<Order> = {
       success: true,
       data: newOrder,
-      message: 'Order created successfully'
+      message: 'Order created successfully',
     }
     return NextResponse.json(response, { status: 201 })
-  } catch (error) {
+  } catch {
     const response: ApiResponse<null> = {
       success: false,
-      error: 'Internal server error'
+      error: 'Internal server error',
     }
     return NextResponse.json(response, { status: 500 })
+  }
+}
+
+export async function PATCH(request: Request) {
+  try {
+    const body = await request.json()
+    const { order_number, status } = body
+    const valid = ['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled']
+    if (!order_number || !valid.includes(status)) {
+      return NextResponse.json(
+        { success: false, error: 'Valid order_number and status required' },
+        { status: 400 }
+      )
+    }
+
+    const target = orders.find((o) => o.order_number === order_number)
+    if (!target) {
+      return NextResponse.json(
+        { success: false, error: 'Order not found' },
+        { status: 404 }
+      )
+    }
+
+    target.status = status
+    target.updated_at = new Date().toISOString()
+
+    return NextResponse.json({
+      success: true,
+      data: target,
+      message: 'Order status updated',
+    })
+  } catch {
+    return NextResponse.json(
+      { success: false, error: 'Internal server error' },
+      { status: 500 }
+    )
   }
 }
