@@ -1,0 +1,167 @@
+{
+  "name": "FieldSignal 360 Design System",
+  "version": "1.0",
+  "colors": {
+    "primary": {
+      "forest-green": "#1B4332",
+      "green-600": "#16A34A",
+      "green-500": "#22C55E",
+      "green-700": "#15803D",
+      "green-800": "#166534"
+    },
+    "backgrounds": {
+      "sidebar": "#1B4332",
+      "content": "#FFFFFF",
+      "page": "#F3F4F6",
+      "card": "#FFFFFF"
+    },
+    "text": {
+      "primary": "#111827",
+      "secondary": "#4B5563",
+      "muted": "#9CA3AF",
+      "on-dark": "#FFFFFF",
+      "on-sidebar": "#D1FAE5"
+    },
+    "border": "#E5E7EB",
+    "accent": "#16A34A"
+  },
+  "typography": {
+    "fontFamily": "Arial, Helvetica, sans-serif",
+    "sizes": {
+      "xs": "0.75rem",
+      "sm": "0.875rem",
+      "base": "1rem",
+      "lg": "1.125rem",
+      "xl": "1.25rem",
+      "2xl": "1.5rem",
+      "3xl": "1.875rem"
+    },
+    "weights": {
+      "normal": "400",
+      "medium": "500",
+      "semibold": "600",
+      "bold": "700"
+    }
+  },
+  "spacing": {
+    "xs": "0.25rem",
+    "sm": "0.5rem",
+    "md": "1rem",
+    "lg": "1.5rem",
+    "xl": "2rem",
+    "2xl": "3rem"
+  },
+  "borderRadius": {
+    "sm": "0.375rem",
+    "md": "0.5rem",
+    "lg": "0.75rem",
+    "xl": "1rem",
+    "full": "9999px"
+  },
+  "shadows": {
+    "sm": "0 1px 2px 0 rgb(0 0 0 / 0.05)",
+    "default": "0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)",
+    "md": "0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)",
+    "lg": "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)"
+  },
+  "components": {
+    "sidebar": {
+      "backgroundColor": "#1B4332",
+      "width": "16rem",
+      "textColor": "#D1FAE5",
+      "activeItem": {
+        "backgroundColor": "#16A34A",
+        "textColor": "#FFFFFF"
+      },
+      "hoverItem": {
+        "backgroundColor": "#166534",
+        "textColor": "#FFFFFF"
+      }
+    },
+    "cards": {
+      "backgroundColor": "#FFFFFF",
+      "borderRadius": "0.75rem",
+      "shadow": "0 1px 3px 0 rgb(0 0 0 / 0.1)",
+      "border": "1px solid #E5E7EB"
+    },
+    "buttons": {
+      "primary": {
+        "backgroundColor": "#16A34A",
+        "textColor": "#FFFFFF",
+        "hover": "#15803D",
+        "borderRadius": "0.5rem"
+      },
+      "secondary": {
+        "backgroundColor": "#22C55E",
+        "textColor": "#FFFFFF",
+        "hover": "#16A34A",
+        "borderRadius": "0.5rem"
+      },
+      "outline": {
+        "borderColor": "#E5E7EB",
+        "textColor": "#111827",
+        "hover": "#F3F4F6",
+        "borderRadius": "0.5rem"
+      }
+    },
+    "tables": {
+      "backgroundColor": "#FFFFFF",
+      "borderRadius": "0.5rem",
+      "header": {
+        "backgroundColor": "#F9FAFB",
+        "textColor": "#111827",
+        "fontWeight": "600"
+      },
+      "row": {
+        "borderColor": "#E5E7EB",
+        "hover": "#F9FAFB"
+      }
+    },
+    "charts": {
+      "barColor": "#16A34A",
+      "lineColor": "#22C55E",
+      "gridColor": "#E5E7EB",
+      "textColor": "#4B5563"
+    }
+  },
+  "roleBasedNavigation": {
+    "farmer": [
+      "Dashboard",
+      "Market",
+      "Categories",
+      "Orders",
+      "Crop Management",
+      "Soil & Water",
+      "Weather",
+      "Equipment",
+      "Task Management",
+      "Labor",
+      "Price Analytics",
+      "Farm Assistant",
+      "Production",
+      "Reports",
+      "Settings"
+    ],
+    "buyer": [
+      "Dashboard",
+      "Marketplace",
+      "Categories",
+      "Orders",
+      "Favourite",
+      "Message",
+      "Price Analytics",
+      "Settings"
+    ]
+  },
+  "responsive": {
+    "breakpoints": {
+      "mobile": "640px",
+      "tablet": "768px",
+      "desktop": "1024px",
+      "wide": "1280px"
+    },
+    "sidebar": {
+      "hiddenBelow": "768px"
+    }
+  }
+}
