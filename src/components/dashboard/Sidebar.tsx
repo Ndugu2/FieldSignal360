@@ -37,25 +37,25 @@ interface NavItem {
 const farmerNavItems: NavItem[] = [
   { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard, matchExact: true },
   { name: "My Farm", href: "/dashboard/production", icon: Sprout },
-  { name: "My Crops", href: "/dashboard/market", icon: Wheat },
+  { name: "My Crops", href: "/dashboard/crops", icon: Wheat },
   { name: "My Produce", href: "/dashboard/add-product", icon: Package },
-  { name: "Orders", href: "/dashboard/buyer", icon: ShoppingBag },
-  { name: "Messages", href: "/dashboard/assistant", icon: MessageSquare, badge: 3 },
+  { name: "Orders", href: "/dashboard/orders", icon: ShoppingBag },
+  { name: "Messages", href: "/dashboard/messages", icon: MessageSquare, badge: 3 },
   { name: "Market Prices", href: "/dashboard/prices", icon: TrendingUp },
   { name: "AI Assistant", href: "/dashboard/assistant", icon: Sparkles },
-  { name: "Payments", href: "/dashboard/market", icon: CreditCard },
-  { name: "Settings", href: "/dashboard/admin", icon: Settings },
+  { name: "Payments", href: "/dashboard/payments", icon: CreditCard },
+  { name: "Settings", href: "/dashboard/settings", icon: Settings },
 ]
 
 const buyerNavItems: NavItem[] = [
   { name: "Dashboard", href: "/dashboard/buyer", icon: LayoutDashboard, matchExact: true },
   { name: "Browse Produce", href: "/marketplace", icon: Store },
-  { name: "My Orders", href: "/dashboard/buyer", icon: ShoppingBag },
-  { name: "Messages", href: "/dashboard/assistant", icon: MessageSquare, badge: 2 },
-  { name: "Saved Items", href: "/marketplace", icon: Heart },
+  { name: "My Orders", href: "/dashboard/orders", icon: ShoppingBag },
+  { name: "Messages", href: "/dashboard/messages", icon: MessageSquare, badge: 2 },
+  { name: "Saved Items", href: "/dashboard/favourite", icon: Heart },
   { name: "Market Prices", href: "/dashboard/prices", icon: TrendingUp },
-  { name: "Invoices", href: "/dashboard/market", icon: FileText },
-  { name: "Settings", href: "/dashboard/admin", icon: Settings },
+  { name: "Invoices", href: "/dashboard/invoices", icon: FileText },
+  { name: "Settings", href: "/dashboard/settings", icon: Settings },
 ]
 
 const ngoNavItems: NavItem[] = [
@@ -141,7 +141,7 @@ export default function Sidebar({ open = false, onClose }: SidebarProps) {
           const Icon = item.icon
           const isActive = item.matchExact
             ? pathname === item.href
-            : pathname === item.href && item.name !== "Messages" && item.name !== "Payments" && item.name !== "Saved Items" && item.name !== "My Orders"
+            : pathname === item.href
           return (
             <Link
               key={item.name}

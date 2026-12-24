@@ -145,7 +145,7 @@ export default function FarmerDashboard() {
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-extrabold text-[#063B22]">Recent Orders</h2>
             <Link
-              href="/dashboard/buyer"
+              href="/dashboard/orders"
               className="inline-flex items-center gap-1 text-xs font-semibold text-[#118A44] hover:text-[#063B22]"
             >
               View All <ArrowRight className="w-3.5 h-3.5" />
