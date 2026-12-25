@@ -1,0 +1,35 @@
+# FieldSignal 360 — PostgreSQL 16 Development Stack
+# Start with: docker compose -f docker/docker-compose.postgres.yml up -d
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: fieldsignal360-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-fieldsignal}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fieldsignal123}
+      POSTGRES_DB: ${POSTGRES_DB:-fieldsignal360}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ../database/schema.postgres.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ../database/seed.postgres.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-fieldsignal} -d ${POSTGRES_DB:-fieldsignal360}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # Optional: self-hosted n8n automation engine
+  # n8n:
+  #   image: n8nio/n8n:latest
+  #   ports:
+  #     - "5678:5678"
+  #   volumes:
+  #     - n8n_data:/home/node/.n8n
+  #   restart: unless-stopped
+
+volumes:
+  postgres_data:
+  # n8n_data:

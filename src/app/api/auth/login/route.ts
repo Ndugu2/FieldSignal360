@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import bcrypt from 'bcryptjs'
-import { generateToken } from '@/lib/auth'
-import { DEMO_USERS } from '@/lib/mock-data'
+import { generateToken, sanitizeUser } from '@/lib/auth'
+import { findUserByEmail } from '@/lib/repository'
 import type { User, ApiResponse } from '@/types'
 
 export async function POST(request: Request) {
@@ -10,29 +10,27 @@ export async function POST(request: Request) {
     const { email, password } = body
 
     if (!email || !password) {
-      const response: ApiResponse<null> = {
-        success: false,
-        error: 'Email and password are required',
-      }
-      return NextResponse.json(response, { status: 400 })
+      return NextResponse.json(
+        { success: false, error: 'Email and password are required' } satisfies ApiResponse<null>,
+        { status: 400 }
+      )
     }
 
-    const user = DEMO_USERS.find((u) => u.email.toLowerCase() === String(email).toLowerCase())
+    const found = await findUserByEmail(String(email))
+    const user = found.data
     if (!user || !user.password_hash) {
-      const response: ApiResponse<null> = {
-        success: false,
-        error: 'Invalid email or password',
-      }
-      return NextResponse.json(response, { status: 401 })
+      return NextResponse.json(
+        { success: false, error: 'Invalid email or password' } satisfies ApiResponse<null>,
+        { status: 401 }
+      )
     }
 
     const isValidPassword = await bcrypt.compare(String(password), user.password_hash)
     if (!isValidPassword) {
-      const response: ApiResponse<null> = {
-        success: false,
-        error: 'Invalid email or password',
-      }
-      return NextResponse.json(response, { status: 401 })
+      return NextResponse.json(
+        { success: false, error: 'Invalid email or password' } satisfies ApiResponse<null>,
+        { status: 401 }
+      )
     }
 
     const token = generateToken({
@@ -41,19 +39,16 @@ export async function POST(request: Request) {
       role: user.role,
     })
 
-    const { password_hash: _, ...userWithoutPassword } = user
-
-    const response: ApiResponse<{ user: User; token: string }> = {
+    const response: ApiResponse<{ user: Omit<User, 'password_hash'>; token: string }> = {
       success: true,
-      data: { user: userWithoutPassword as User, token },
+      data: { user: sanitizeUser(user), token },
       message: 'Login successful',
     }
-    return NextResponse.json(response)
+    return NextResponse.json(response, { headers: { 'X-Data-Source': found.source } })
   } catch {
-    const response: ApiResponse<null> = {
-      success: false,
-      error: 'Internal server error',
-    }
-    return NextResponse.json(response, { status: 500 })
+    return NextResponse.json(
+      { success: false, error: 'Internal server error' } satisfies ApiResponse<null>,
+      { status: 500 }
+    )
   }
 }
