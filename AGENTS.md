@@ -162,16 +162,25 @@ The database schema is defined in `database/schema.sql`. To set up the database:
 - ✅ Login/Register API endpoints
 - ✅ Token management with localStorage
 - ✅ Navbar integration with user state
+- ✅ Backend repository layer with PostgreSQL support
+- ✅ Permission-based API protection
 - [ ] Email verification
 
-### Phase 3: Marketplace Features
-- [ ] Product listing creation for farmers
+### Phase 3: Marketplace Features (Completed)
+- ✅ Product listing creation for farmers (connected to /api/listings)
+- ✅ Marketplace filters (category, district, price, form, method)
+- ✅ Product detail page (/marketplace/[id])
 - [ ] Shopping cart functionality
 - [ ] Order placement flow
 - [ ] Payment integration
 - [ ] Real-time chat between farmers and buyers
 
-### Phase 4: Dashboard Enhancements
+### Phase 4: Dashboard Enhancements (Completed)
+- ✅ Crops management page (connected to /api/crops)
+- ✅ Farms registration page (connected to /api/farms)
+- ✅ Farmer/Buyer profile management (connected to /api/farmers, /api/buyers)
+- ✅ Settings page (connected to /api/users/me)
+- ✅ Backend data source with PostgreSQL fallback
 - [ ] Real-time data integration
 - [ ] IoT sensor data display
 - [ ] Advanced analytics charts

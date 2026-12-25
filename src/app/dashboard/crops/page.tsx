@@ -8,6 +8,7 @@ import {
   Calendar,
   MapPin,
   X,
+  Loader2,
 } from "lucide-react"
 import {
   CROP_CATEGORIES_META,
@@ -15,6 +16,7 @@ import {
   getCropImage,
   UGANDA_DISTRICTS,
 } from "@/lib/mock-data"
+import { useAuth } from "@/contexts/AuthContext"
 
 interface CropRecord {
   id: number
@@ -31,92 +33,7 @@ interface CropRecord {
   image: string
 }
 
-const INITIAL_CROPS: CropRecord[] = [
-  {
-    id: 1,
-    name: "Maize",
-    category: "Cereals and grains",
-    variety: "Longe 10H Hybrid",
-    district: "Jinja",
-    acreage: "1.5 Acres",
-    plantedDate: "Sep 14, 2026",
-    expectedHarvest: "Jan 10, 2027",
-    stage: "Ready to Harvest",
-    health: 92,
-    moisture: 64,
-    image: "/images/maize.jpg",
-  },
-  {
-    id: 2,
-    name: "Groundnuts",
-    category: "Legumes and oilseeds",
-    variety: "Serenut 8R",
-    district: "Soroti",
-    acreage: "0.8 Acres",
-    plantedDate: "Oct 05, 2026",
-    expectedHarvest: "Jan 02, 2027",
-    stage: "Flowering",
-    health: 89,
-    moisture: 71,
-    image: "/images/beans.jpg",
-  },
-  {
-    id: 3,
-    name: "Tomatoes",
-    category: "Vegetables",
-    variety: "Assila F1",
-    district: "Mbale",
-    acreage: "0.5 Acres",
-    plantedDate: "Oct 12, 2026",
-    expectedHarvest: "Dec 30, 2026",
-    stage: "Ready to Harvest",
-    health: 95,
-    moisture: 76,
-    image: "/images/tomatoes.jpg",
-  },
-  {
-    id: 4,
-    name: "Cassava",
-    category: "Roots and tubers",
-    variety: "NAROCASS 1",
-    district: "Iganga",
-    acreage: "1.2 Acres",
-    plantedDate: "Jun 20, 2026",
-    expectedHarvest: "Mar 15, 2027",
-    stage: "Vegetative",
-    health: 86,
-    moisture: 58,
-    image: "/images/cassava.jpg",
-  },
-  {
-    id: 5,
-    name: "Bananas",
-    category: "Fruits",
-    variety: "Mbwazirume (Matooke)",
-    district: "Mbale",
-    acreage: "1.0 Acres",
-    plantedDate: "Mar 12, 2026",
-    expectedHarvest: "Jan 22, 2027",
-    stage: "Vegetative",
-    health: 90,
-    moisture: 69,
-    image: "/images/marketplace-banner.jpg",
-  },
-  {
-    id: 6,
-    name: "Coffee",
-    category: "Cash and industrial crops",
-    variety: "Bugisu Arabica SL14",
-    district: "Kapchorwa",
-    acreage: "1.6 Acres",
-    plantedDate: "Apr 01, 2025",
-    expectedHarvest: "Feb 15, 2027",
-    stage: "Flowering",
-    health: 93,
-    moisture: 66,
-    image: "/images/auth-farm-hills.jpg",
-  },
-]
+const INITIAL_CROPS: CropRecord[] = []
 
 function stageBadge(stage: CropRecord["stage"]) {
   switch (stage) {
@@ -132,7 +49,9 @@ function stageBadge(stage: CropRecord["stage"]) {
 }
 
 export default function CropsPage() {
+  const { token } = useAuth()
   const [crops, setCrops] = useState<CropRecord[]>(INITIAL_CROPS)
+  const [isLoading, setIsLoading] = useState(true)
   const [activeCategory, setActiveCategory] = useState<string>("All")
   const [modalOpen, setModalOpen] = useState(false)
 
@@ -143,6 +62,50 @@ export default function CropsPage() {
     document.addEventListener("keydown", onKey)
     return () => document.removeEventListener("keydown", onKey)
   }, [])
+
+  useEffect(() => {
+    // Fetch crops from backend
+    const fetchCrops = async () => {
+      try {
+        const headers: Record<string, string> = { "Content-Type": "application/json" }
+        if (token) headers["Authorization"] = `Bearer ${token}`
+
+        const [cropsRes, farmCropsRes] = await Promise.all([
+          fetch("/api/crops", { headers }),
+          fetch("/api/farm-crops", { headers }),
+        ])
+
+        const cropsData = await cropsRes.json()
+        const farmCropsData = await farmCropsRes.json()
+
+        if (cropsData?.success && Array.isArray(cropsData.data)) {
+          // Transform crops to our CropRecord format
+          const mapped = cropsData.data.map((c: any) => ({
+            id: c.id,
+            name: c.name,
+            category: c.category || "Cereals and grains",
+            variety: "",
+            district: "Mbale",
+            acreage: "0.5 Acres",
+            plantedDate: "Today",
+            expectedHarvest: "2027-03-20",
+            stage: "Seedling" as const,
+            health: 90,
+            moisture: 70,
+            image: c.image_url || getCropImage(c.name),
+          }))
+          setCrops(mapped)
+        }
+      } catch {
+        // fallback to defaults on error
+        setCrops(INITIAL_CROPS)
+      } finally {
+        setIsLoading(false)
+      }
+    }
+
+    fetchCrops()
+  }, [token])
   const [newCrop, setNewCrop] = useState({
     category: CROP_CATEGORIES_META[0].name,
     name: CROP_CATEGORIES_META[0].crops[0],
@@ -159,32 +122,89 @@ export default function CropsPage() {
       ? crops
       : crops.filter((c) => c.category === activeCategory)
 
-  const handleAdd = (e: React.FormEvent) => {
+  const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault()
-    const created: CropRecord = {
-      id: Date.now(),
-      name: newCrop.name,
-      category: newCrop.category,
-      variety: newCrop.variety || "Local Improved Variety",
-      district: newCrop.district,
-      acreage: `${newCrop.acreage} Acres`,
-      plantedDate: "Today",
-      expectedHarvest: newCrop.expectedHarvest,
-      stage: "Seedling",
-      health: 90,
-      moisture: 70,
-      image: getCropImage(newCrop.name),
+    setIsLoading(true)
+    try {
+      const headers: Record<string, string> = { "Content-Type": "application/json" }
+      if (token) headers["Authorization"] = `Bearer ${token}`
+
+      const res = await fetch("/api/crops", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          name: newCrop.name,
+          category: newCrop.category,
+          description: `${newCrop.variety || "Local"} variety planted in ${newCrop.district}`,
+          growing_season: "Annual",
+          typical_yield_per_ha: Number(newCrop.acreage) * 10,
+        }),
+      })
+
+      const result = await res.json()
+      if (result?.success && result.data) {
+        const created: CropRecord = {
+          id: result.data.id,
+          name: result.data.name,
+          category: result.data.category || newCrop.category,
+          variety: newCrop.variety || "Local Improved Variety",
+          district: newCrop.district,
+          acreage: `${newCrop.acreage} Acres`,
+          plantedDate: "Today",
+          expectedHarvest: newCrop.expectedHarvest,
+          stage: "Seedling",
+          health: 90,
+          moisture: 70,
+          image: result.data.image_url || getCropImage(newCrop.name),
+        }
+        setCrops((prev) => [created, ...prev])
+        setModalOpen(false)
+        setNewCrop({
+          category: CROP_CATEGORIES_META[0].name,
+          name: CROP_CATEGORIES_META[0].crops[0],
+          variety: "",
+          district: "Jinja",
+          acreage: "0.5",
+          expectedHarvest: "2027-03-20",
+        })
+      }
+    } catch {
+      // fallback to local-only add
+      const created: CropRecord = {
+        id: Date.now(),
+        name: newCrop.name,
+        category: newCrop.category,
+        variety: newCrop.variety || "Local Improved Variety",
+        district: newCrop.district,
+        acreage: `${newCrop.acreage} Acres`,
+        plantedDate: "Today",
+        expectedHarvest: newCrop.expectedHarvest,
+        stage: "Seedling",
+        health: 90,
+        moisture: 70,
+        image: getCropImage(newCrop.name),
+      }
+      setCrops((prev) => [created, ...prev])
+      setModalOpen(false)
+      setNewCrop({
+        category: CROP_CATEGORIES_META[0].name,
+        name: CROP_CATEGORIES_META[0].crops[0],
+        variety: "",
+        district: "Jinja",
+        acreage: "0.5",
+        expectedHarvest: "2027-03-20",
+      })
+    } finally {
+      setIsLoading(false)
     }
-    setCrops((prev) => [created, ...prev])
-    setModalOpen(false)
-    setNewCrop({
-      category: CROP_CATEGORIES_META[0].name,
-      name: CROP_CATEGORIES_META[0].crops[0],
-      variety: "",
-      district: "Jinja",
-      acreage: "0.5",
-      expectedHarvest: "2027-03-20",
-    })
+  }
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <Loader2 className="w-8 h-8 text-[#118A44] animate-spin" />
+      </div>
+    )
   }
 
   return (
