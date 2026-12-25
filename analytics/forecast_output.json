@@ -1,0 +1,46 @@
+[
+  {
+    "crop": "Arabica Coffee",
+    "category": "Cash and industrial crops",
+    "hub": "Kapchorwa",
+    "latest_month": "2026-12",
+    "latest_price_ugx": 9500,
+    "moving_avg_3m_ugx": 9167,
+    "next_month_forecast_ugx": 9850,
+    "mom_change_pct": 3.3,
+    "demand_signal": "Steady"
+  },
+  {
+    "crop": "Beans",
+    "category": "Legumes and oilseeds",
+    "hub": "Mbale",
+    "latest_month": "2026-12",
+    "latest_price_ugx": 1850,
+    "moving_avg_3m_ugx": 1777,
+    "next_month_forecast_ugx": 1925,
+    "mom_change_pct": 3.9,
+    "demand_signal": "High"
+  },
+  {
+    "crop": "Groundnuts",
+    "category": "Legumes and oilseeds",
+    "hub": "Soroti",
+    "latest_month": "2026-12",
+    "latest_price_ugx": 3800,
+    "moving_avg_3m_ugx": 3667,
+    "next_month_forecast_ugx": 3940,
+    "mom_change_pct": 3.3,
+    "demand_signal": "Steady"
+  },
+  {
+    "crop": "Maize",
+    "category": "Cereals and grains",
+    "hub": "Jinja",
+    "latest_month": "2026-12",
+    "latest_price_ugx": 1450,
+    "moving_avg_3m_ugx": 1383,
+    "next_month_forecast_ugx": 1520,
+    "mom_change_pct": 4.3,
+    "demand_signal": "High"
+  }
+]

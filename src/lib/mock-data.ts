@@ -159,7 +159,7 @@ export const DEMO_USERS: User[] = [
   {
     id: 1,
     email: 'farmer@example.com',
-    password_hash: '$2a$10$demo',
+    password_hash: '$2b$10$CiVUlm8BbXqGbClHr67bpOO3V/CbOZjFJcfqVIv/kKZo0OmpL3jxu',
     first_name: 'John',
     last_name: 'Okello',
     phone: '+256 772 123 456',
@@ -172,7 +172,7 @@ export const DEMO_USERS: User[] = [
   {
     id: 2,
     email: 'buyer@example.com',
-    password_hash: '$2a$10$demo',
+    password_hash: '$2b$10$CiVUlm8BbXqGbClHr67bpOO3V/CbOZjFJcfqVIv/kKZo0OmpL3jxu',
     first_name: 'Mary',
     last_name: 'Wanyama',
     phone: '+256 701 765 432',
@@ -185,7 +185,7 @@ export const DEMO_USERS: User[] = [
   {
     id: 3,
     email: 'ngo@example.com',
-    password_hash: '$2a$10$demo',
+    password_hash: '$2b$10$CiVUlm8BbXqGbClHr67bpOO3V/CbOZjFJcfqVIv/kKZo0OmpL3jxu',
     first_name: 'Grace',
     last_name: 'Nabirye',
     phone: '+256 752 345 678',
@@ -199,7 +199,7 @@ export const DEMO_USERS: User[] = [
   {
     id: 4,
     email: 'admin@example.com',
-    password_hash: '$2a$10$demo',
+    password_hash: '$2b$10$CiVUlm8BbXqGbClHr67bpOO3V/CbOZjFJcfqVIv/kKZo0OmpL3jxu',
     first_name: 'David',
     last_name: 'Mugisha',
     phone: '+256 782 998 112',

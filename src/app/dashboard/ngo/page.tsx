@@ -1,8 +1,9 @@
 "use client"
 
 import Link from "next/link"
-import { MapPin, ArrowRight } from "lucide-react"
+import { MapPin, ArrowRight, Download } from "lucide-react"
 import { UgandaMap } from "@/components/dashboard/UgandaMap"
+import { downloadCsv } from "@/lib/csv-export"
 
 const PROGRAMS = [
   { name: "Training", progress: 72 },
@@ -61,12 +62,28 @@ export default function NGODashboard() {
           </p>
         </div>
 
-        <Link
-          href="/dashboard/admin"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#118A44] hover:text-[#063B22]"
-        >
-          Open Admin Dashboard <ArrowRight className="w-4 h-4" />
-        </Link>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() =>
+              downloadCsv(
+                "fieldsignal360-ngo-programs.csv",
+                ["Program", "Region", "Farmers", "Progress (%)", "Status"],
+                ACTIVE_PROJECTS.map((p) => [p.name, p.region, p.farmers, p.progress, p.status])
+              )
+            }
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[#D4E2D9] bg-white hover:bg-[#E6F5EC] text-xs font-bold text-[#063B22] transition-colors"
+          >
+            <Download className="w-3.5 h-3.5 text-[#118A44]" />
+            Export CSV
+          </button>
+          <Link
+            href="/dashboard/admin"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#118A44] hover:text-[#063B22]"
+          >
+            Open Admin Dashboard <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
       </div>
 
       {/* 3 KPI Cards */}
