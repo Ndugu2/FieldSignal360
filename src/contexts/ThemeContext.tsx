@@ -29,20 +29,20 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }
 
   useEffect(() => {
+    let saved: Theme | null = null
+    let prefersDark = false
     try {
-      const saved = localStorage.getItem('fs360-theme') as Theme | null
-      if (saved === 'dark' || saved === 'light') {
-        setThemeState(saved)
-        applyTheme(saved)
-        return
-      }
-      const prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches
-      const initial: Theme = prefersDark ? 'dark' : 'light'
-      setThemeState(initial)
-      applyTheme(initial)
+      saved = localStorage.getItem('fs360-theme') as Theme | null
+      prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false
     } catch {
       // default to light
     }
+    queueMicrotask(() => {
+      const initial: Theme =
+        saved === 'dark' || saved === 'light' ? saved : prefersDark ? 'dark' : 'light'
+      setThemeState(initial)
+      applyTheme(initial)
+    })
   }, [])
 
   const setTheme = (next: Theme) => {

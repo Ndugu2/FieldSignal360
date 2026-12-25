@@ -86,19 +86,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
+    let storedToken: string | null = null
+    let storedUser: string | null = null
     try {
-      const storedToken = localStorage.getItem('token')
-      const storedUser = localStorage.getItem('user')
+      storedToken = localStorage.getItem('token')
+      storedUser = localStorage.getItem('user')
+    } catch {
+      localStorage.removeItem('token')
+      localStorage.removeItem('user')
+    }
+    queueMicrotask(() => {
       if (storedToken && storedUser) {
         setToken(storedToken)
         setUser(JSON.parse(storedUser))
       }
-    } catch {
-      localStorage.removeItem('token')
-      localStorage.removeItem('user')
-    } finally {
       setIsLoading(false)
-    }
+    })
   }, [])
 
   const login = async (email: string, password: string): Promise<User> => {

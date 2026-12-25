@@ -46,6 +46,7 @@ export default function AIAssistantPage() {
   const [isTyping, setIsTyping] = useState(false)
   const [activeProvider, setActiveProvider] = useState("Local Market Data")
   const bottomRef = useRef<HTMLDivElement>(null)
+  const nextIdRef = useRef(100)
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" })
@@ -56,7 +57,7 @@ export default function AIAssistantPage() {
     if (!query || isTyping) return
 
     const userMsg: ChatMessage = {
-      id: Date.now(),
+      id: nextIdRef.current++,
       role: "user",
       content: query,
     }
@@ -77,7 +78,7 @@ export default function AIAssistantPage() {
       setMessages((prev) => [
         ...prev,
         {
-          id: Date.now() + 1,
+          id: nextIdRef.current++,
           role: "assistant",
           content:
             json?.data?.content ||
@@ -90,7 +91,7 @@ export default function AIAssistantPage() {
       setMessages((prev) => [
         ...prev,
         {
-          id: Date.now() + 1,
+          id: nextIdRef.current++,
           role: "assistant",
           content:
             "Connection interrupted. Based on cached Eastern Uganda data, maize (UGX 1,200/kg) and beans (UGX 1,800/kg) remain strong picks.",

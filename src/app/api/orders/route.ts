@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { dispatchOrderWebhook } from '@/lib/webhooks'
 import type { Order, ApiResponse } from '@/types'
 
-let orders: Order[] = [
+const orders: Order[] = [
   {
     id: 1,
     buyer_profile_id: 2,
