@@ -279,8 +279,12 @@ export function AuthSplitView({ initialTab = "login" }: AuthSplitViewProps) {
 
               {/* Instant Demo Access */}
               <div className="pt-2">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#6B8476] mb-2 text-center">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#6B8476] mb-1 text-center">
                   Quick Demo Dashboards
+                </p>
+                <p className="text-[10px] text-[#6B8476] mb-2 text-center">
+                  Email: <code className="font-mono">farmer@example.com</code> • Password:{" "}
+                  <code className="font-mono">password123</code>
                 </p>
                 <div className="grid grid-cols-4 gap-2">
                   {(["farmer", "buyer", "ngo", "admin"] as UserRole[]).map((role) => (

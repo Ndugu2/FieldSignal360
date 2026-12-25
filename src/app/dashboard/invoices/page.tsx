@@ -1,7 +1,9 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { FileText, Download, Printer, X, CheckCircle2, Clock } from "lucide-react"
+import { FileText, Download, Printer, X, CheckCircle2, Clock, ShieldCheck } from "lucide-react"
+import { downloadCsv } from "@/lib/csv-export"
+import { computeProofHash } from "@/lib/proof-hash"
 
 interface Invoice {
   id: string
@@ -64,6 +66,25 @@ function invoiceTotal(inv: Invoice) {
 export default function InvoicesPage() {
   const [filter, setFilter] = useState<"All" | "Paid" | "Pending">("All")
   const [selected, setSelected] = useState<Invoice | null>(null)
+  const [proofHash, setProofHash] = useState<string>("")
+
+  useEffect(() => {
+    if (!selected) {
+      setProofHash("")
+      return
+    }
+    computeProofHash({
+      invoice_id: selected.id,
+      order_ref: selected.orderRef,
+      party: selected.party,
+      district: selected.district,
+      total_ugx: invoiceTotal(selected),
+      status: selected.status,
+      issued_date: selected.issuedDate,
+    })
+      .then(setProofHash)
+      .catch(() => setProofHash(""))
+  }, [selected])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -89,7 +110,21 @@ export default function InvoicesPage() {
           </p>
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() =>
+              downloadCsv(
+                "fieldsignal360-invoices.csv",
+                ["Invoice ID", "Order Ref", "Party", "District", "Issued Date", "Due Date", "Total (UGX)", "Status"],
+                filtered.map((inv) => [inv.id, inv.orderRef, inv.party, inv.district, inv.issuedDate, inv.dueDate, invoiceTotal(inv), inv.status])
+              )
+            }
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#D4E2D9] bg-white hover:bg-[#E6F5EC] text-xs font-bold text-[#063B22] transition-colors"
+          >
+            <Download className="w-3.5 h-3.5 text-[#118A44]" />
+            Export CSV
+          </button>
           {(["All", "Paid", "Pending"] as const).map((tab) => (
             <button
               key={tab}
@@ -244,6 +279,18 @@ export default function InvoicesPage() {
                 UGX {invoiceTotal(selected).toLocaleString()}
               </span>
             </div>
+
+            {proofHash && (
+              <div className="p-3 rounded-xl bg-[#F3F7F4] border border-[#DCE8DF] space-y-1">
+                <p className="text-[11px] font-bold text-[#063B22] flex items-center gap-1.5">
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#118A44]" />
+                  Solana Memo Proof Digest (SHA-256)
+                </p>
+                <p className="text-[10px] font-mono text-[#4A6557] break-all">
+                  {proofHash}
+                </p>
+              </div>
+            )}
 
             <div className="flex gap-2">
               <button

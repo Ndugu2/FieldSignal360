@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useRef, useEffect } from "react"
-import { Send, CheckCircle2, Sprout } from "lucide-react"
+import { Send, CheckCircle2, Sprout, Sparkles } from "lucide-react"
 import { useAuth } from "@/contexts/AuthContext"
 
 interface ChatMessage {
@@ -9,6 +9,7 @@ interface ChatMessage {
   role: "user" | "assistant"
   content: string
   insights?: string[]
+  provider?: string
 }
 
 const INITIAL_MESSAGES: ChatMessage[] = [
@@ -21,85 +22,36 @@ const INITIAL_MESSAGES: ChatMessage[] = [
     id: 2,
     role: "assistant",
     content:
-      "This season, maize and beans have the highest demand in Eastern Uganda, with prices up 8–12% compared to last season.",
+      "This season, maize, beans, groundnuts, and Bugisu Arabica coffee have the highest demand in Eastern Uganda, with prices up 6–15% compared to last season.",
     insights: [
-      "Maize: UGX 1,450/kg (+8%)",
-      "Beans: UGX 1,800/kg (+6%)",
+      "Maize (Jinja): UGX 1,200/kg farm-gate | Kampala: UGX 1,450/kg (+8%)",
+      "Groundnuts (Soroti): UGX 3,800/kg (+10%)",
+      "Arabica Coffee (Kapchorwa): UGX 9,500/kg (+15%)",
     ],
+    provider: "Local Market Data",
   },
 ]
 
 const QUICK_PROMPTS = [
   "Best time to sell maize in Jinja?",
+  "Groundnuts prices in Soroti?",
+  "How about Arabica coffee in Kapchorwa?",
   "How to prevent tomato blight?",
-  "Compare Kampala vs Mbale bean prices",
-  "Fertilizer tips for cassava",
 ]
-
-function buildReply(query: string): { content: string; insights: string[] } {
-  const q = query.toLowerCase()
-  if (q.includes("tomato") || q.includes("blight")) {
-    return {
-      content:
-        "For healthy tomatoes during humid weeks, space plants 45–60 cm apart for airflow and avoid overhead evening watering to reduce fungal blight.",
-      insights: [
-        "Tomatoes avg price: UGX 1,200–1,500/kg (+5%)",
-        "Early morning drip watering lowers leaf disease risk",
-      ],
-    }
-  }
-  if (q.includes("bean")) {
-    return {
-      content:
-        "Beans are trading strongest in Mbale and Kampala right now due to institutional and wholesale restocking. Clean, dry sorting adds a premium.",
-      insights: [
-        "Mbale wholesale: UGX 1,850/kg",
-        "Kampala wholesale: UGX 1,800/kg (+6%)",
-      ],
-    }
-  }
-  if (q.includes("maize") || q.includes("jinja") || q.includes("sell")) {
-    return {
-      content:
-        "Maize prices in Jinja and Kampala have climbed steadily over the last 6 weeks. Holding dry grain under 13% moisture positions you for peak prices.",
-      insights: [
-        "Jinja price: UGX 1,380/kg | Kampala: UGX 1,450/kg",
-        "Demand forecast remains High through next month",
-      ],
-    }
-  }
-  if (q.includes("cassava")) {
-    return {
-      content:
-        "Cassava thrives in well-drained sandy loam soils. Keep plots weed-free during the first 12 weeks and harvest mature tubers for starch processors in Busoga.",
-      insights: [
-        "Iganga farm-gate price: UGX 1,000/kg",
-        "Processing demand rising +3% this quarter",
-      ],
-    }
-  }
-  return {
-    content:
-      "Based on current FieldSignal 360 market signals, maize and beans lead demand across Eastern and Central Uganda. Keep moisture levels low and compare district prices before booking transport.",
-    insights: [
-      "Maize: UGX 1,450/kg (+8%)",
-      "Beans: UGX 1,800/kg (+6%)",
-    ],
-  }
-}
 
 export default function AIAssistantPage() {
   const { user } = useAuth()
   const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES)
   const [input, setInput] = useState("")
   const [isTyping, setIsTyping] = useState(false)
+  const [activeProvider, setActiveProvider] = useState("Local Market Data")
   const bottomRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" })
   }, [messages, isTyping])
 
-  const sendMessage = (text?: string) => {
+  const sendMessage = async (text?: string) => {
     const query = (text ?? input).trim()
     if (!query || isTyping) return
 
@@ -112,19 +64,43 @@ export default function AIAssistantPage() {
     setInput("")
     setIsTyping(true)
 
-    setTimeout(() => {
-      const reply = buildReply(query)
+    try {
+      const res = await fetch("/api/assistant", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query }),
+      })
+      const json = await res.json()
+      const provider = json?.provider || "Local Market Data"
+      setActiveProvider(provider)
+
       setMessages((prev) => [
         ...prev,
         {
           id: Date.now() + 1,
           role: "assistant",
-          content: reply.content,
-          insights: reply.insights,
+          content:
+            json?.data?.content ||
+            "I could not reach the advisor service right now. Please try again.",
+          insights: json?.data?.insights || [],
+          provider,
         },
       ])
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: Date.now() + 1,
+          role: "assistant",
+          content:
+            "Connection interrupted. Based on cached Eastern Uganda data, maize (UGX 1,200/kg) and beans (UGX 1,800/kg) remain strong picks.",
+          insights: [],
+          provider: "Offline Fallback",
+        },
+      ])
+    } finally {
       setIsTyping(false)
-    }, 650)
+    }
   }
 
   const initials = user
@@ -134,13 +110,19 @@ export default function AIAssistantPage() {
   return (
     <div className="bg-white rounded-2xl border border-[#E2EBE5] shadow-sm flex flex-col min-h-[calc(100vh-140px)] overflow-hidden">
       {/* Header (Screen 8) */}
-      <div className="px-6 py-5 border-b border-[#E6EFE9]">
-        <h1 className="text-2xl font-extrabold text-[#063B22]">
-          AI Agricultural Assistant
-        </h1>
-        <p className="text-sm text-[#5A7265] mt-0.5">
-          Ask anything about farming and markets...
-        </p>
+      <div className="px-6 py-5 border-b border-[#E6EFE9] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h1 className="text-2xl font-extrabold text-[#063B22]">
+            AI Agricultural Assistant
+          </h1>
+          <p className="text-sm text-[#5A7265] mt-0.5">
+            Ask anything about Eastern Uganda crops, prices, and markets...
+          </p>
+        </div>
+        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E6F5EC] text-[#0E7A3D] text-xs font-bold self-start sm:self-auto">
+          <Sparkles className="w-3.5 h-3.5" />
+          Engine: {activeProvider}
+        </span>
       </div>
 
       {/* Chat Messages */}
@@ -161,7 +143,7 @@ export default function AIAssistantPage() {
                 <Sprout className="w-5 h-5 text-[#0E7A3D]" />
               </div>
               <div className="max-w-[82%] rounded-2xl rounded-tl-sm bg-[#EFF7F2] border border-[#D4E9DC] px-5 py-4 text-sm text-[#163425] space-y-3 shadow-xs">
-                <p className="leading-relaxed">{msg.content}</p>
+                <p className="leading-relaxed whitespace-pre-line">{msg.content}</p>
                 {msg.insights && msg.insights.length > 0 && (
                   <div className="space-y-1.5 pt-1">
                     <p className="text-xs font-bold text-[#063B22]">
@@ -209,6 +191,7 @@ export default function AIAssistantPage() {
         {QUICK_PROMPTS.map((prompt) => (
           <button
             key={prompt}
+            type="button"
             onClick={() => sendMessage(prompt)}
             className="shrink-0 px-3 py-1.5 rounded-full bg-[#F3F7F4] hover:bg-[#E6F5EC] border border-[#DCE8DF] text-xs font-medium text-[#2A493A] hover:text-[#063B22] transition-colors"
           >
@@ -227,6 +210,7 @@ export default function AIAssistantPage() {
       >
         <input
           type="text"
+          aria-label="Ask the AI Agricultural Assistant"
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="Type your question here..."

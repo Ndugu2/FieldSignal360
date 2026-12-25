@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { dispatchOrderWebhook } from '@/lib/webhooks'
 import type { Order, ApiResponse } from '@/types'
 
 let orders: Order[] = [
@@ -111,6 +112,13 @@ export async function POST(request: Request) {
     }
 
     orders.unshift(newOrder)
+    void dispatchOrderWebhook('order.created', {
+      order_number: newOrder.order_number,
+      total_amount: newOrder.total_amount,
+      currency: newOrder.currency,
+      shipping_address: newOrder.shipping_address,
+      notes: newOrder.notes,
+    })
 
     const response: ApiResponse<Order> = {
       success: true,
@@ -149,6 +157,12 @@ export async function PATCH(request: Request) {
 
     target.status = status
     target.updated_at = new Date().toISOString()
+    void dispatchOrderWebhook('order.status_updated', {
+      order_number: target.order_number,
+      status: target.status,
+      total_amount: target.total_amount,
+      currency: target.currency,
+    })
 
     return NextResponse.json({
       success: true,

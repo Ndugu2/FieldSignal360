@@ -1,0 +1,80 @@
+{
+  "name": "FieldSignal 360 — Order Alerts & QuickBooks Online Sync",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "fieldsignal360-orders",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "webhook-trigger",
+      "name": "FieldSignal 360 Order Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.body.event }}",
+              "operation": "equals",
+              "value2": "order.created"
+            }
+          ]
+        }
+      },
+      "id": "event-router",
+      "name": "Is New Order?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "resource": "invoice",
+        "additionalFields": {
+          "privateNote": "={{ 'FieldSignal 360 Order ' + $json.body.data.order_number + ' — UGX ' + $json.body.data.total_amount }}"
+        }
+      },
+      "id": "quickbooks-invoice",
+      "name": "QuickBooks Online — Create Draft Invoice",
+      "type": "n8n-nodes-base.quickbooks",
+      "typeVersion": 1,
+      "position": [760, 220],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "subject": "={{ 'New Order: ' + $json.body.data.order_number }}",
+        "text": "={{ 'Order ' + $json.body.data.order_number + ' placed for UGX ' + $json.body.data.total_amount + '. Shipping: ' + $json.body.data.shipping_address }}"
+      },
+      "id": "email-alert",
+      "name": "Send Order Notification (Email / SMS)",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2,
+      "position": [760, 400],
+      "disabled": true
+    }
+  ],
+  "connections": {
+    "FieldSignal 360 Order Webhook": {
+      "main": [[{ "node": "Is New Order?", "type": "main", "index": 0 }]]
+    },
+    "Is New Order?": {
+      "main": [
+        [
+          { "node": "QuickBooks Online — Create Draft Invoice", "type": "main", "index": 0 },
+          { "node": "Send Order Notification (Email / SMS)", "type": "main", "index": 0 }
+        ],
+        [
+          { "node": "Send Order Notification (Email / SMS)", "type": "main", "index": 0 }
+        ]
+      ]
+    }
+  },
+  "settings": { "executionOrder": "v1" }
+}

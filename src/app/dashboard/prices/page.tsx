@@ -1,7 +1,8 @@
 "use client"
 
 import { useState } from "react"
-import { ArrowUpRight, TrendingUp, MapPin } from "lucide-react"
+import { ArrowUpRight, TrendingUp, MapPin, Download } from "lucide-react"
+import { downloadCsv } from "@/lib/csv-export"
 import {
   CropPriceTrendsChart,
   TopCropsDonutChart,
@@ -57,19 +58,35 @@ export default function MarketIntelligencePage() {
           </p>
         </div>
 
-        <label className="sr-only" htmlFor="intel-period">
-          Select trend timeframe
-        </label>
-        <select
-          id="intel-period"
-          value={period}
-          onChange={(e) => setPeriod(e.target.value)}
-          className="h-10 px-4 rounded-xl border border-[#D4E2D9] bg-white text-sm font-semibold text-[#063B22] focus:outline-none focus:ring-2 focus:ring-[#118A44]/40 self-start sm:self-auto"
-        >
-          <option value="Last 3 Months">Last 3 Months</option>
-          <option value="Last 6 Months">Last 6 Months</option>
-          <option value="Last 12 Months">Last 12 Months</option>
-        </select>
+        <div className="flex items-center gap-2.5 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() =>
+              downloadCsv(
+                "fieldsignal360-regional-prices.csv",
+                ["Crop", "Category", "Kampala (UGX/kg)", "Jinja (UGX/kg)", "Mbale (UGX/kg)", "Soroti (UGX/kg)", "Iganga (UGX/kg)", "Change", "Demand"],
+                REGIONAL_PRICES.map((r) => [r.crop, r.category, r.kampala, r.jinja, r.mbale, r.soroti, r.iganga, r.change, r.demand])
+              )
+            }
+            className="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl border border-[#D4E2D9] bg-white hover:bg-[#E6F5EC] text-xs font-bold text-[#063B22] transition-colors"
+          >
+            <Download className="w-3.5 h-3.5 text-[#118A44]" />
+            Export CSV
+          </button>
+          <label className="sr-only" htmlFor="intel-period">
+            Select trend timeframe
+          </label>
+          <select
+            id="intel-period"
+            value={period}
+            onChange={(e) => setPeriod(e.target.value)}
+            className="h-10 px-4 rounded-xl border border-[#D4E2D9] bg-white text-sm font-semibold text-[#063B22] focus:outline-none focus:ring-2 focus:ring-[#118A44]/40"
+          >
+            <option value="Last 3 Months">Last 3 Months</option>
+            <option value="Last 6 Months">Last 6 Months</option>
+            <option value="Last 12 Months">Last 12 Months</option>
+          </select>
+        </div>
       </div>
 
       {/* Balanced 5 KPI Cards */}
