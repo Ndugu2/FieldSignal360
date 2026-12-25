@@ -6,8 +6,6 @@ import {
   BarChart3,
   MapPin,
   Sprout,
-  TrendingUp,
-  Sparkles,
   CheckCircle2,
 } from "lucide-react"
 import Navbar from "@/components/layout/Navbar"
@@ -19,28 +17,7 @@ export default function Home() {
     { icon: Sprout, value: "10K+", label: "Farmers" },
     { icon: ShoppingCart, value: "5K+", label: "Buyers" },
     { icon: BarChart3, value: "UGX 2.3B+", label: "Trade Volume" },
-    { icon: MapPin, value: "6", label: "Regions" },
-  ]
-
-  const platformModules = [
-    {
-      title: "Agricultural Marketplace",
-      description: "Browse verified harvests directly from farmers across Kampala, Jinja, Mbale, and Iganga.",
-      href: "/marketplace",
-      icon: ShoppingCart,
-    },
-    {
-      title: "Market Intelligence",
-      description: "Track live crop prices for maize, beans, and tomatoes with seasonal demand insights.",
-      href: "/dashboard/prices",
-      icon: TrendingUp,
-    },
-    {
-      title: "AI Agricultural Assistant",
-      description: "Get instant guidance on crop demand, pest prevention, planting calendars, and market timing.",
-      href: "/dashboard/assistant",
-      icon: Sparkles,
-    },
+    { icon: MapPin, value: "10+", label: "Eastern Districts" },
   ]
 
   return (
@@ -98,15 +75,16 @@ export default function Home() {
               </div>
             </div>
 
-            {/* Right Visual */}
+            {/* Right Visual — Smiling Ugandan Farmer Portrait */}
             <div className="lg:col-span-7 relative">
               <div className="relative rounded-[28px] overflow-hidden shadow-2xl shadow-emerald-950/15 border-4 border-white aspect-[16/10] bg-[#063B22]">
                 <img
-                  src="/images/marketplace-banner.jpg"
-                  alt="Lush Ugandan agricultural farmland served by FieldSignal 360"
-                  className="w-full h-full object-cover"
+                  src="/images/hero-farmer.jpg"
+                  alt="Smiling Ugandan woman farmer holding fresh leafy greens in a sunlit field"
+                  fetchPriority="high"
+                  className="w-full h-full object-cover object-top"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#063B22]/65 via-transparent to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#063B22]/60 via-transparent to-transparent" />
 
                 {/* Floating live price pill */}
                 <div className="absolute bottom-5 left-5 right-5 flex flex-wrap items-end justify-between gap-3">
@@ -158,7 +136,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Explore All 9 Platform Screens */}
+      {/* Explore All Platform Screens (Single Clean Grid) */}
       <section className="py-16 bg-[#F3F7F4]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto mb-10">
@@ -170,7 +148,7 @@ export default function Home() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {[
               { step: "2", title: "Login / Register", desc: "Split-screen auth with role tabs", href: "/login" },
               { step: "3", title: "Farmer Dashboard", desc: "Sales trend, orders & KPIs", href: "/dashboard" },
@@ -198,32 +176,6 @@ export default function Home() {
                 <p className="text-xs text-[#5A7265] mt-1">{screen.desc}</p>
               </Link>
             ))}
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {platformModules.map((mod) => {
-              const Icon = mod.icon
-              return (
-                <Link
-                  key={mod.title}
-                  href={mod.href}
-                  className="bg-white rounded-2xl p-6 border border-[#E2EBE5] shadow-sm hover:shadow-md hover:border-[#B6DEC5] transition-all group flex flex-col"
-                >
-                  <div className="w-12 h-12 rounded-xl bg-[#E6F5EC] flex items-center justify-center mb-4">
-                    <Icon className="w-6 h-6 text-[#0E7A3D]" />
-                  </div>
-                  <h3 className="text-lg font-bold text-[#063B22] mb-2 group-hover:text-[#118A44] transition-colors">
-                    {mod.title}
-                  </h3>
-                  <p className="text-sm text-[#4A6557] leading-relaxed flex-1">
-                    {mod.description}
-                  </p>
-                  <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-[#118A44]">
-                    Explore <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                  </span>
-                </Link>
-              )
-            })}
           </div>
         </div>
       </section>
@@ -259,6 +211,8 @@ export default function Home() {
                   <img
                     src={cat.image}
                     alt={cat.name}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
                   <span
@@ -268,7 +222,7 @@ export default function Home() {
                         : "bg-indigo-100 text-indigo-800"
                     }`}
                   >
-                    {cat.priority}
+                    {cat.emoji} {cat.priority}
                   </span>
                 </div>
                 <div className="p-5 flex-1 flex flex-col">
@@ -292,7 +246,7 @@ export default function Home() {
       </section>
 
       {/* Featured Produce Strip */}
-      <section className="py-16 bg-white">
+      <section className="py-16 bg-[#F3F7F4] border-t border-[#E6EFE9]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
             <div>
@@ -300,7 +254,7 @@ export default function Home() {
                 Fresh Harvests Today
               </h2>
               <p className="text-[#4A6557] text-sm mt-1">
-                Direct farm-gate prices updated daily across six regions.
+                Direct farm-gate prices updated daily across Eastern Uganda.
               </p>
             </div>
             <Link
@@ -313,7 +267,7 @@ export default function Home() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {[
-              { name: "Tomatoes", price: "UGX 1,500/kg", district: "Kampala", img: "/images/tomatoes.jpg" },
+              { name: "Tomatoes", price: "UGX 1,500/kg", district: "Sironko", img: "/images/tomatoes.jpg" },
               { name: "Maize", price: "UGX 1,200/kg", district: "Jinja", img: "/images/maize.jpg" },
               { name: "Beans", price: "UGX 1,800/kg", district: "Mbale", img: "/images/beans.jpg" },
               { name: "Cassava", price: "UGX 1,000/kg", district: "Iganga", img: "/images/cassava.jpg" },
@@ -327,6 +281,8 @@ export default function Home() {
                   <img
                     src={item.img}
                     alt={item.name}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
                 </div>

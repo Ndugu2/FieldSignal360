@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from "react"
 import { Search, Send, CheckCheck, Phone, MapPin } from "lucide-react"
+import { useAppData } from "@/contexts/AppDataContext"
 
 interface MsgItem {
   id: number
@@ -15,6 +16,7 @@ interface Thread {
   name: string
   role: string
   district: string
+  phone: string
   unread: number
   lastTime: string
   initials: string
@@ -28,6 +30,7 @@ const INITIAL_THREADS: Thread[] = [
     name: "Mary Wanyama",
     role: "Wholesale Buyer",
     district: "Kampala",
+    phone: "+256701765432",
     unread: 2,
     lastTime: "10m ago",
     initials: "MW",
@@ -43,6 +46,7 @@ const INITIAL_THREADS: Thread[] = [
     name: "Kampala Grain Hub",
     role: "Aggregator",
     district: "Kampala",
+    phone: "+256772555110",
     unread: 1,
     lastTime: "1h ago",
     initials: "KG",
@@ -57,6 +61,7 @@ const INITIAL_THREADS: Thread[] = [
     name: "Beatrice Namukasa",
     role: "Lead Farmer",
     district: "Mbale",
+    phone: "+256752884210",
     unread: 0,
     lastTime: "Yesterday",
     initials: "BN",
@@ -69,6 +74,7 @@ const INITIAL_THREADS: Thread[] = [
 ]
 
 export default function MessagesPage() {
+  const { markMessagesRead } = useAppData()
   const [threads, setThreads] = useState<Thread[]>(INITIAL_THREADS)
   const [activeId, setActiveId] = useState<string>("t1")
   const [search, setSearch] = useState("")
@@ -76,6 +82,10 @@ export default function MessagesPage() {
   const endRef = useRef<HTMLDivElement>(null)
 
   const activeThread = threads.find((t) => t.id === activeId) || threads[0]
+
+  useEffect(() => {
+    markMessagesRead()
+  }, [markMessagesRead])
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" })
@@ -86,6 +96,7 @@ export default function MessagesPage() {
     setThreads((prev) =>
       prev.map((t) => (t.id === id ? { ...t, unread: 0 } : t))
     )
+    markMessagesRead()
   }
 
   const sendMessage = (text?: string) => {
@@ -205,13 +216,15 @@ export default function MessagesPage() {
                 </p>
               </div>
             </div>
-            <button
-              type="button"
-              className="p-2 rounded-xl border border-[#DCE8DF] text-[#063B22] hover:bg-[#E6F5EC]"
-              title="Call contact"
+            <a
+              href={`tel:${activeThread.phone}`}
+              className="p-2 rounded-xl border border-[#DCE8DF] text-[#063B22] hover:bg-[#E6F5EC] inline-flex items-center gap-1.5 text-xs font-semibold"
+              title={`Call ${activeThread.name} (${activeThread.phone})`}
+              aria-label={`Call ${activeThread.name}`}
             >
-              <Phone className="w-4 h-4" />
-            </button>
+              <Phone className="w-4 h-4 text-[#118A44]" />
+              <span className="hidden sm:inline">Call</span>
+            </a>
           </div>
 
           {/* Messages */}

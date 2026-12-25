@@ -9,8 +9,8 @@ export function SalesTrendChart() {
     { month: "Feb", value: 1.9, label: "UGX 1.9M" },
     { month: "Mar", value: 2.3, label: "UGX 2.3M" },
     { month: "Apr", value: 2.8, label: "UGX 2.8M" },
-    { month: "May", value: 2.7, label: "UGX 2.7M" },
-    { month: "Jun", value: 3.6, label: "UGX 4.8M" },
+    { month: "May", value: 3.5, label: "UGX 3.5M" },
+    { month: "Jun", value: 4.8, label: "UGX 4.8M" },
   ]
 
   const [hovered, setHovered] = useState<number>(5)
@@ -19,9 +19,9 @@ export function SalesTrendChart() {
   const height = 220
   const padLeft = 42
   const padRight = 22
-  const padTop = 30
+  const padTop = 34
   const padBottom = 34
-  const maxVal = 4
+  const maxVal = 5
 
   const innerW = width - padLeft - padRight
   const innerH = height - padTop - padBottom
@@ -42,7 +42,12 @@ export function SalesTrendChart() {
 
   return (
     <div className="w-full overflow-x-auto">
-      <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto min-w-[340px]">
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        className="w-full h-auto min-w-[340px]"
+        role="img"
+        aria-label="Monthly farm sales trend from January UGX 1.4M to June UGX 4.8M"
+      >
         <defs>
           <linearGradient id="salesFill" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#16A34A" stopOpacity="0.28" />
@@ -51,7 +56,7 @@ export function SalesTrendChart() {
         </defs>
 
         {/* Grid lines & Y-axis */}
-        {[0, 1, 2, 3, 4].map((tick) => {
+        {[0, 1, 2, 3, 4, 5].map((tick) => {
           const y = padTop + innerH - (tick / maxVal) * innerH
           return (
             <g key={tick}>
@@ -97,6 +102,12 @@ export function SalesTrendChart() {
             className="cursor-pointer"
             onMouseEnter={() => setHovered(i)}
             onClick={() => setHovered(i)}
+            role="button"
+            tabIndex={0}
+            aria-label={`${p.month}: ${p.label}`}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") setHovered(i)
+            }}
           >
             <circle cx={p.x} cy={p.y} r="14" fill="transparent" />
             <circle
@@ -122,7 +133,9 @@ export function SalesTrendChart() {
 
         {/* Tooltip pill */}
         {activePoint && (
-          <g transform={`translate(${Math.min(Math.max(activePoint.x - 42, padLeft), width - 102)}, ${Math.max(activePoint.y - 36, 4)})`}>
+          <g
+            transform={`translate(${Math.min(Math.max(activePoint.x - 42, padLeft), width - 102)}, ${Math.max(activePoint.y - 34, 4)})`}
+          >
             <rect width="84" height="24" rx="8" fill="#118A44" />
             <text
               x="42"
@@ -142,66 +155,101 @@ export function SalesTrendChart() {
   )
 }
 
-// Multi-series line chart for Market Intelligence (Screen 7)
-export function CropPriceTrendsChart({ period }: { period: string }) {
+export interface PriceSeriesDef {
+  name: string
+  color: string
+  values: Record<string, number[]>
+}
+
+export const CROP_PRICE_SERIES: PriceSeriesDef[] = [
+  {
+    name: "Maize",
+    color: "#118A44",
+    values: {
+      "Last 3 Months": [1260, 1360, 1450],
+      "Last 6 Months": [1100, 1180, 1250, 1310, 1390, 1450],
+      "Last 12 Months": [1050, 1140, 1220, 1300, 1380, 1450],
+    },
+  },
+  {
+    name: "Beans",
+    color: "#2563EB",
+    values: {
+      "Last 3 Months": [1720, 1790, 1850],
+      "Last 6 Months": [1450, 1550, 1620, 1700, 1780, 1850],
+      "Last 12 Months": [1380, 1490, 1580, 1680, 1770, 1850],
+    },
+  },
+  {
+    name: "Groundnuts",
+    color: "#D97706",
+    values: {
+      "Last 3 Months": [3450, 3620, 3800],
+      "Last 6 Months": [3100, 3250, 3380, 3520, 3680, 3800],
+      "Last 12 Months": [2950, 3150, 3300, 3480, 3650, 3800],
+    },
+  },
+  {
+    name: "Rice",
+    color: "#0D9488",
+    values: {
+      "Last 3 Months": [2980, 3100, 3200],
+      "Last 6 Months": [2750, 2850, 2940, 3020, 3120, 3200],
+      "Last 12 Months": [2650, 2780, 2890, 3000, 3110, 3200],
+    },
+  },
+  {
+    name: "Coffee",
+    color: "#DC2626",
+    values: {
+      "Last 3 Months": [8700, 9100, 9500],
+      "Last 6 Months": [7600, 8000, 8450, 8800, 9200, 9500],
+      "Last 12 Months": [7200, 7700, 8100, 8600, 9050, 9500],
+    },
+  },
+]
+
+// Multi-series line chart for Market Intelligence (Screen 7) with dynamic Y-axis
+export function CropPriceTrendsChart({
+  period,
+  visibleSeries,
+}: {
+  period: string
+  visibleSeries?: string[]
+}) {
   const months =
     period === "Last 3 Months"
-      ? ["Apr", "May", "Jun"]
+      ? ["Oct", "Nov", "Dec"]
       : period === "Last 12 Months"
       ? ["Jan", "Mar", "May", "Jul", "Sep", "Nov"]
-      : ["Jan", "Feb", "Mar", "Apr", "May", "Jun"]
+      : ["Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
-  const series = [
-    {
-      name: "Maize",
-      color: "#118A44",
-      values:
-        period === "Last 3 Months"
-          ? [1290, 1380, 1450]
-          : period === "Last 12 Months"
-          ? [1100, 1180, 1250, 1320, 1400, 1450]
-          : [1100, 1220, 1300, 1250, 1400, 1450],
-    },
-    {
-      name: "Beans",
-      color: "#2563EB",
-      values:
-        period === "Last 3 Months"
-          ? [1640, 1710, 1800]
-          : period === "Last 12 Months"
-          ? [1450, 1540, 1600, 1690, 1750, 1800]
-          : [1300, 1420, 1550, 1620, 1700, 1800],
-    },
-    {
-      name: "Coffee",
-      color: "#DC2626",
-      values:
-        period === "Last 3 Months"
-          ? [4200, 4350, 4500]
-          : period === "Last 12 Months"
-          ? [3500, 3800, 4100, 4200, 4350, 4500]
-          : [3500, 3700, 3900, 4200, 4350, 4500],
-    },
-    {
-      name: "Groundnuts",
-      color: "#F59E0B",
-      values:
-        period === "Last 3 Months"
-          ? [2000, 2100, 2200]
-          : period === "Last 12 Months"
-          ? [1700, 1800, 1900, 2000, 2100, 2200]
-          : [1700, 1800, 1900, 2000, 2100, 2200],
-    },
-  ]
+  const series = CROP_PRICE_SERIES.filter((s) =>
+    visibleSeries ? visibleSeries.includes(s.name) : s.name !== "Coffee"
+  ).map((s) => ({
+    name: s.name,
+    color: s.color,
+    values: s.values[period] || s.values["Last 6 Months"],
+  }))
+
+  const allVals = series.flatMap((s) => s.values)
+  const rawMax = allVals.length ? Math.max(...allVals) : 4000
+  const rawMin = allVals.length ? Math.min(...allVals) : 0
+  const step = rawMax > 5000 ? 2500 : rawMax > 2500 ? 1000 : 500
+  const maxVal = Math.ceil((rawMax * 1.1) / step) * step
+  const minVal = Math.max(0, Math.floor((rawMin * 0.85) / step) * step)
+
+  const ticks: number[] = []
+  for (let v = minVal; v <= maxVal; v += step) {
+    ticks.push(v)
+  }
 
   const width = 520
-  const height = 225
-  const padLeft = 44
-  const padRight = 18
+  const height = 240
+  const padLeft = 48
+  const padRight = 20
   const padTop = 18
   const padBottom = 34
-  const minVal = 500
-  const maxVal = 2000
 
   const innerW = width - padLeft - padRight
   const innerH = height - padTop - padBottom
@@ -209,12 +257,17 @@ export function CropPriceTrendsChart({ period }: { period: string }) {
   const getX = (i: number) =>
     padLeft + (i / Math.max(months.length - 1, 1)) * innerW
   const getY = (v: number) =>
-    padTop + innerH - ((v - minVal) / (maxVal - minVal)) * innerH
+    padTop + innerH - ((v - minVal) / Math.max(maxVal - minVal, 1)) * innerH
 
   return (
     <div className="w-full overflow-x-auto">
-      <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto min-w-[340px]">
-        {[500, 1000, 1500, 2000].map((tick) => {
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        className="w-full h-auto min-w-[340px]"
+        role="img"
+        aria-label={`Crop price trends for ${series.map((s) => s.name).join(", ")} over ${period}`}
+      >
+        {ticks.map((tick) => {
           const y = getY(tick)
           return (
             <g key={tick}>
@@ -233,7 +286,7 @@ export function CropPriceTrendsChart({ period }: { period: string }) {
                 fontSize="11"
                 fill="#5A7265"
               >
-                {tick >= 1000 ? `${tick / 1000}k` : tick}
+                {tick >= 1000 ? `${(tick / 1000).toFixed(tick % 1000 === 0 ? 0 : 1)}k` : tick}
               </text>
             </g>
           )
@@ -272,7 +325,7 @@ export function CropPriceTrendsChart({ period }: { period: string }) {
                   key={`${s.name}-${i}`}
                   cx={getX(i)}
                   cy={getY(v)}
-                  r="3.8"
+                  r="4"
                   fill={s.color}
                   stroke="#FFFFFF"
                   strokeWidth="1.5"
@@ -291,9 +344,10 @@ export function CropPriceTrendsChart({ period }: { period: string }) {
 // Donut chart for Top Crops (Screen 7)
 export function TopCropsDonutChart() {
   const segments = [
-    { name: "Maize", percent: 40, color: "#118A44" },
-    { name: "Beans", percent: 35, color: "#1D4ED8" },
-    { name: "Tomatoes", percent: 25, color: "#DC2626" },
+    { name: "Maize", percent: 34, color: "#118A44" },
+    { name: "Beans", percent: 26, color: "#1D4ED8" },
+    { name: "Groundnuts", percent: 22, color: "#D97706" },
+    { name: "Coffee", percent: 18, color: "#DC2626" },
   ]
 
   const size = 160
@@ -306,7 +360,12 @@ export function TopCropsDonutChart() {
   return (
     <div className="flex flex-col sm:flex-row items-center justify-center gap-6 py-2">
       <div className="relative w-40 h-40 shrink-0">
-        <svg viewBox={`0 0 ${size} ${size}`} className="w-full h-full -rotate-90">
+        <svg
+          viewBox={`0 0 ${size} ${size}`}
+          className="w-full h-full -rotate-90"
+          role="img"
+          aria-label="Top crops market share: Maize 34%, Beans 26%, Groundnuts 22%, Coffee 18%"
+        >
           {segments.map((seg) => {
             const dash = (seg.percent / 100) * circumference
             const offset = -cumulativeOffset
@@ -332,7 +391,7 @@ export function TopCropsDonutChart() {
         </div>
       </div>
 
-      <div className="space-y-3 min-w-[130px]">
+      <div className="space-y-2.5 min-w-[140px]">
         {segments.map((seg) => (
           <div key={seg.name} className="flex items-center justify-between gap-4 text-sm">
             <span className="flex items-center gap-2 font-medium text-[#1E3A2C]">

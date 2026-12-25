@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { FileText, Download, Printer, X, CheckCircle2, Clock } from "lucide-react"
 
 interface Invoice {
@@ -64,6 +64,14 @@ function invoiceTotal(inv: Invoice) {
 export default function InvoicesPage() {
   const [filter, setFilter] = useState<"All" | "Paid" | "Pending">("All")
   const [selected, setSelected] = useState<Invoice | null>(null)
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSelected(null)
+    }
+    document.addEventListener("keydown", onKey)
+    return () => document.removeEventListener("keydown", onKey)
+  }, [])
 
   const filtered = INVOICES.filter(
     (inv) => filter === "All" || inv.status === filter
@@ -192,6 +200,8 @@ export default function InvoicesPage() {
                 </p>
               </div>
               <button
+                type="button"
+                aria-label="Close invoice preview"
                 onClick={() => setSelected(null)}
                 className="p-1.5 rounded-lg text-[#5A7265] hover:bg-[#F3F7F4]"
               >

@@ -3,7 +3,9 @@
 import { useState } from "react"
 import Link from "next/link"
 import { Heart, MapPin, Star, ShoppingCart, Trash2 } from "lucide-react"
-import { MARKETPLACE_PRODUCTS, getCropImage } from "@/lib/mock-data"
+import { getCropImage } from "@/lib/mock-data"
+import { useAppData } from "@/contexts/AppDataContext"
+import { useAuth } from "@/contexts/AuthContext"
 import type { ProduceListing } from "@/types"
 
 function parseImage(product: ProduceListing): string {
@@ -17,13 +19,20 @@ function parseImage(product: ProduceListing): string {
 }
 
 export default function SavedItemsPage() {
-  const [saved, setSaved] = useState<ProduceListing[]>(
-    MARKETPLACE_PRODUCTS.slice(0, 4)
-  )
+  const { user } = useAuth()
+  const { products, savedIds, toggleSaved, placeOrder } = useAppData()
   const [orderedId, setOrderedId] = useState<number | null>(null)
 
-  const removeItem = (id: number) => {
-    setSaved((prev) => prev.filter((item) => item.id !== id))
+  const saved = products.filter((p) => savedIds.includes(p.id))
+
+  const handleReorder = async (product: ProduceListing) => {
+    await placeOrder({
+      product,
+      quantity: product.min_order_quantity ?? 10,
+      buyerName: user ? `${user.first_name} ${user.last_name}` : "Mary Wanyama",
+    })
+    setOrderedId(product.id)
+    setTimeout(() => setOrderedId((cur) => (cur === product.id ? null : cur)), 2500)
   }
 
   return (
@@ -34,7 +43,7 @@ export default function SavedItemsPage() {
             Saved Items
           </h1>
           <p className="text-sm text-[#4A6557] mt-1">
-            Quickly reorder trusted harvests from your favorite Ugandan suppliers.
+            Synced live with your marketplace bookmarks — reorder trusted harvests in one click.
           </p>
         </div>
 
@@ -51,7 +60,7 @@ export default function SavedItemsPage() {
           <Heart className="w-10 h-10 text-[#9AB3A4] mx-auto" />
           <p className="font-bold text-[#063B22]">No saved items yet</p>
           <p className="text-sm text-[#5A7265]">
-            Explore fresh produce in the marketplace to bookmark your favorite listings.
+            Tap the heart icon on any produce card in the marketplace to save it here.
           </p>
           <Link
             href="/marketplace"
@@ -71,11 +80,15 @@ export default function SavedItemsPage() {
                 <img
                   src={parseImage(product)}
                   alt={product.title}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                 />
                 <button
-                  onClick={() => removeItem(product.id)}
+                  type="button"
+                  onClick={() => toggleSaved(product.id)}
                   title="Remove from saved"
+                  aria-label={`Remove ${product.title} from saved items`}
                   className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/95 text-red-500 hover:bg-red-50 flex items-center justify-center shadow"
                 >
                   <Trash2 className="w-4 h-4" />
@@ -96,11 +109,12 @@ export default function SavedItemsPage() {
                   <span className="text-[#7A9083]">({product.reviews_count ?? 12})</span>
                 </div>
                 <button
-                  onClick={() => setOrderedId(product.id)}
+                  type="button"
+                  onClick={() => handleReorder(product)}
                   className="mt-4 w-full py-2.5 rounded-xl bg-[#0E7A3D] hover:bg-[#0B6231] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5"
                 >
                   <ShoppingCart className="w-3.5 h-3.5" />
-                  {orderedId === product.id ? "Added to Order Request ✓" : "Reorder Now"}
+                  {orderedId === product.id ? "Order Placed ✓" : "Reorder Now"}
                 </button>
               </div>
             </div>

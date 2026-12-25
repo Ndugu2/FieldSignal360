@@ -11,55 +11,48 @@ import {
   ArrowRight,
 } from "lucide-react"
 import { useAuth } from "@/contexts/AuthContext"
+import { useAppData } from "@/contexts/AppDataContext"
 
-const BUYER_ORDERS = [
-  {
-    id: 1,
-    item: "Maize (2 bags)",
-    status: "Processing",
-    time: "2h ago",
-    supplier: "John Okello • Jinja",
-    image: "/images/maize.jpg",
-    statusClass: "bg-amber-100 text-amber-800",
-  },
-  {
-    id: 2,
-    item: "Beans (3 bags)",
-    status: "Confirmed",
-    time: "3h ago",
-    supplier: "Beatrice Namukasa • Mbale",
-    image: "/images/beans.jpg",
-    statusClass: "bg-emerald-100 text-emerald-800",
-  },
-  {
-    id: 3,
-    item: "Tomatoes (5 crates)",
-    status: "Delivered",
-    time: "1d ago",
-    supplier: "Sarah Nansubuga • Wakiso",
-    image: "/images/tomatoes.jpg",
-    statusClass: "bg-green-600 text-white",
-  },
-]
+function buyerStatusClass(status: string) {
+  switch (status) {
+    case "Pending":
+      return "bg-amber-100 text-amber-800"
+    case "Confirmed":
+      return "bg-emerald-100 text-emerald-800"
+    case "In Transit":
+      return "bg-indigo-100 text-indigo-800"
+    default:
+      return "bg-green-600 text-white"
+  }
+}
 
 export default function BuyerDashboard() {
   const { user } = useAuth()
+  const { orders } = useAppData()
   const [search, setSearch] = useState("")
 
   const displayName =
     user?.role === "buyer" ? `${user.first_name} ${user.last_name}` : "Mary Wanyama"
 
+  const inTransitCount = orders.filter((o) => o.status === "In Transit" || o.status === "Confirmed").length
+  const deliveredCount = orders.filter((o) => o.status === "Delivered").length
+  const totalSpentM = (orders.reduce((sum, o) => sum + o.total, 0) / 1_000_000).toFixed(1)
+
   const kpis = [
-    { label: "Total Orders", value: "5", icon: ShoppingCart },
-    { label: "In Transit", value: "3", icon: Truck },
-    { label: "Delivered", value: "2", icon: CheckSquare },
-    { label: "Total Spent", value: "UGX 3.2M", icon: Wallet },
+    { label: "Total Orders", value: String(orders.length), icon: ShoppingCart },
+    { label: "In Transit", value: String(inTransitCount), icon: Truck },
+    { label: "Delivered", value: String(deliveredCount), icon: CheckSquare },
+    { label: "Total Spent", value: `UGX ${totalSpentM}M`, icon: Wallet },
   ]
 
-  const filteredOrders = BUYER_ORDERS.filter((o) =>
-    o.item.toLowerCase().includes(search.toLowerCase()) ||
-    o.supplier.toLowerCase().includes(search.toLowerCase())
-  )
+  const filteredOrders = orders
+    .filter(
+      (o) =>
+        o.item.toLowerCase().includes(search.toLowerCase()) ||
+        o.counterparty.toLowerCase().includes(search.toLowerCase()) ||
+        o.district.toLowerCase().includes(search.toLowerCase())
+    )
+    .slice(0, 4)
 
   return (
     <div className="space-y-6">
@@ -120,8 +113,9 @@ export default function BuyerDashboard() {
 
           <div className="space-y-3 flex-1">
             {filteredOrders.map((order) => (
-              <div
+              <Link
                 key={order.id}
+                href="/dashboard/orders"
                 className="flex items-center gap-3.5 p-3.5 rounded-xl bg-[#F7FAF8] border border-[#E8F0EB] hover:border-[#C7E0D0] transition-colors"
               >
                 <img
@@ -131,19 +125,21 @@ export default function BuyerDashboard() {
                 />
                 <div className="flex-1 min-w-0">
                   <p className="font-bold text-sm text-[#063B22] truncate">
-                    {order.item}
+                    {order.item} ({order.quantity})
                   </p>
-                  <p className="text-xs text-[#5A7265] truncate">{order.supplier}</p>
+                  <p className="text-xs text-[#5A7265] truncate">
+                    {order.counterparty} • {order.district}
+                  </p>
                   <span
-                    className={`mt-1.5 inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${order.statusClass}`}
+                    className={`mt-1.5 inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${buyerStatusClass(order.status)}`}
                   >
                     {order.status}
                   </span>
                 </div>
                 <span className="text-xs font-medium text-[#6B8476] shrink-0">
-                  {order.time}
+                  {order.date}
                 </span>
-              </div>
+              </Link>
             ))}
           </div>
         </div>

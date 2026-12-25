@@ -1,6 +1,6 @@
 "use client"
 
-import { Suspense, useEffect, useMemo, useState } from "react"
+import { Suspense, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import {
@@ -15,17 +15,19 @@ import {
   ShieldCheck,
   Calendar,
   User,
+  Heart,
+  CheckCheck,
 } from "lucide-react"
 import { BrandLogo } from "@/components/ui/BrandLogo"
 import { ThemeToggle } from "@/components/ui/ThemeToggle"
 import {
-  MARKETPLACE_PRODUCTS,
   EASTERN_UGANDA_DISTRICTS,
   CROP_CATEGORIES_META,
   getCategoryMeta,
   getCropImage,
 } from "@/lib/mock-data"
 import { useAuth } from "@/contexts/AuthContext"
+import { useAppData } from "@/contexts/AppDataContext"
 import type { ProduceListing } from "@/types"
 
 function parseImage(product: ProduceListing): string {
@@ -40,12 +42,22 @@ function parseImage(product: ProduceListing): string {
 
 function daysSince(dateStr?: string): number {
   if (!dateStr) return 999
-  const diffMs = new Date("2026-12-24T18:00:00Z").getTime() - new Date(dateStr).getTime()
+  const diffMs = Date.now() - new Date(dateStr).getTime()
   return Math.max(0, Math.floor(diffMs / (1000 * 60 * 60 * 24)))
 }
 
 function MarketplaceContent() {
   const { user, isAuthenticated } = useAuth()
+  const {
+    products,
+    savedIds,
+    toggleSaved,
+    placeOrder,
+    notifications,
+    unreadNotifications,
+    markAllNotificationsRead,
+  } = useAppData()
+
   const searchParams = useSearchParams()
   const initialCatParam = searchParams.get("category")
 
@@ -57,7 +69,6 @@ function MarketplaceContent() {
       )?.name || "All produce"
     : "All produce"
 
-  const [products, setProducts] = useState<ProduceListing[]>(MARKETPLACE_PRODUCTS)
   const [searchQuery, setSearchQuery] = useState("")
   const [activeCategory, setActiveCategory] = useState(resolvedInitialCategory)
 
@@ -71,30 +82,41 @@ function MarketplaceContent() {
   const [formFilter, setFormFilter] = useState<"all" | "Fresh" | "Dried" | "Processed">("all")
   const [supplierFilter, setSupplierFilter] = useState("All suppliers")
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
+  const [notifOpen, setNotifOpen] = useState(false)
+  const notifRef = useRef<HTMLDivElement>(null)
 
   // Modal state
   const [selectedProduct, setSelectedProduct] = useState<ProduceListing | null>(null)
   const [orderQty, setOrderQty] = useState("20")
-  const [orderPlaced, setOrderPlaced] = useState(false)
+  const [orderPlacedId, setOrderPlacedId] = useState<string | null>(null)
+  const [submittingOrder, setSubmittingOrder] = useState(false)
 
+  // Escape closes modals/drawers; click-outside closes notifications
   useEffect(() => {
-    fetch("/api/products")
-      .then((res) => res.json())
-      .then((json) => {
-        if (json?.success && Array.isArray(json.data) && json.data.length > 0) {
-          setProducts(json.data)
-        }
-      })
-      .catch(() => {
-        // use initial mock data
-      })
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setSelectedProduct(null)
+        setMobileFiltersOpen(false)
+        setNotifOpen(false)
+      }
+    }
+    const onClickOutside = (e: MouseEvent) => {
+      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
+        setNotifOpen(false)
+      }
+    }
+    document.addEventListener("keydown", onKey)
+    document.addEventListener("mousedown", onClickOutside)
+    return () => {
+      document.removeEventListener("keydown", onKey)
+      document.removeEventListener("mousedown", onClickOutside)
+    }
   }, [])
 
   const suppliers = useMemo(() => {
-    const names = Array.from(
+    return Array.from(
       new Set(products.map((p) => p.farmer_name).filter(Boolean) as string[])
     ).sort()
-    return names
   }, [products])
 
   const toggleDistrict = (district: string) => {
@@ -195,6 +217,21 @@ function MarketplaceContent() {
     ? `${user.first_name?.[0] || ""}${user.last_name?.[0] || ""}`.toUpperCase()
     : "MW"
 
+  const handleRequestOrder = async () => {
+    if (!selectedProduct || submittingOrder) return
+    setSubmittingOrder(true)
+    try {
+      const created = await placeOrder({
+        product: selectedProduct,
+        quantity: Math.max(1, Number(orderQty) || 1),
+        buyerName: user ? `${user.first_name} ${user.last_name}` : "Mary Wanyama",
+      })
+      setOrderPlacedId(created.id)
+    } finally {
+      setSubmittingOrder(false)
+    }
+  }
+
   const filtersPanel = (
     <div className="space-y-5">
       <div className="flex items-center justify-between">
@@ -208,6 +245,7 @@ function MarketplaceContent() {
           )}
         </h3>
         <button
+          type="button"
           onClick={clearFilters}
           className="text-xs font-semibold text-[#118A44] hover:underline"
         >
@@ -217,16 +255,15 @@ function MarketplaceContent() {
 
       {/* Location filters (Eastern Uganda) */}
       <div className="space-y-2">
-        <label className="block text-xs font-bold text-[#063B22]">
-          Location filters
-        </label>
-        <div className="flex flex-wrap gap-1.5">
+        <p className="block text-xs font-bold text-[#063B22]">Location filters</p>
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by Eastern Uganda district">
           {EASTERN_UGANDA_DISTRICTS.map((district) => {
             const active = selectedDistricts.includes(district)
             return (
               <button
                 key={district}
                 type="button"
+                aria-pressed={active}
                 onClick={() => toggleDistrict(district)}
                 className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors border ${
                   active
@@ -243,12 +280,11 @@ function MarketplaceContent() {
 
       {/* Price range */}
       <div className="space-y-1.5">
-        <label className="block text-xs font-bold text-[#063B22]">
-          Price range (UGX)
-        </label>
+        <p className="block text-xs font-bold text-[#063B22]">Price range (UGX)</p>
         <div className="grid grid-cols-2 gap-2">
           <input
             type="number"
+            aria-label="Minimum price in UGX"
             placeholder="Min"
             value={minPrice}
             onChange={(e) => setMinPrice(e.target.value)}
@@ -256,6 +292,7 @@ function MarketplaceContent() {
           />
           <input
             type="number"
+            aria-label="Maximum price in UGX"
             placeholder="Max"
             value={maxPrice}
             onChange={(e) => setMaxPrice(e.target.value)}
@@ -266,10 +303,11 @@ function MarketplaceContent() {
 
       {/* Available quantity */}
       <div className="space-y-1.5">
-        <label className="block text-xs font-bold text-[#063B22]">
+        <label htmlFor="filter-qty" className="block text-xs font-bold text-[#063B22]">
           Available quantity
         </label>
         <select
+          id="filter-qty"
           value={minQty}
           onChange={(e) => setMinQty(e.target.value)}
           className="w-full h-9 px-3 rounded-xl border border-[#D4E2D9] bg-[#FAFDFB] text-sm text-[#0B2E1E] focus:outline-none focus:ring-2 focus:ring-[#118A44]/40"
@@ -283,10 +321,11 @@ function MarketplaceContent() {
 
       {/* Harvest date */}
       <div className="space-y-1.5">
-        <label className="block text-xs font-bold text-[#063B22]">
+        <label htmlFor="filter-harvest" className="block text-xs font-bold text-[#063B22]">
           Harvest date
         </label>
         <select
+          id="filter-harvest"
           value={harvestWindow}
           onChange={(e) => setHarvestWindow(e.target.value)}
           className="w-full h-9 px-3 rounded-xl border border-[#D4E2D9] bg-[#FAFDFB] text-sm text-[#0B2E1E] focus:outline-none focus:ring-2 focus:ring-[#118A44]/40"
@@ -300,9 +339,9 @@ function MarketplaceContent() {
 
       {/* Organic / conventional (where verified) */}
       <div className="space-y-1.5">
-        <label className="block text-xs font-bold text-[#063B22]">
+        <p className="block text-xs font-bold text-[#063B22]">
           Organic / conventional (verified)
-        </label>
+        </p>
         <div className="grid grid-cols-3 gap-1.5">
           {([
             { id: "all", label: "All" },
@@ -312,6 +351,7 @@ function MarketplaceContent() {
             <button
               key={opt.id}
               type="button"
+              aria-pressed={methodFilter === opt.id}
               onClick={() => setMethodFilter(opt.id)}
               className={`py-1.5 rounded-lg text-[11px] font-semibold transition-colors border ${
                 methodFilter === opt.id
@@ -327,14 +367,15 @@ function MarketplaceContent() {
 
       {/* Fresh / dried / processed */}
       <div className="space-y-1.5">
-        <label className="block text-xs font-bold text-[#063B22]">
+        <p className="block text-xs font-bold text-[#063B22]">
           Fresh / dried / processed
-        </label>
+        </p>
         <div className="grid grid-cols-2 gap-1.5">
           {(["all", "Fresh", "Dried", "Processed"] as const).map((opt) => (
             <button
               key={opt}
               type="button"
+              aria-pressed={formFilter === opt}
               onClick={() => setFormFilter(opt)}
               className={`py-1.5 rounded-lg text-[11px] font-semibold transition-colors border ${
                 formFilter === opt
@@ -350,10 +391,11 @@ function MarketplaceContent() {
 
       {/* Farmer or supplier */}
       <div className="space-y-1.5">
-        <label className="block text-xs font-bold text-[#063B22]">
+        <label htmlFor="filter-supplier" className="block text-xs font-bold text-[#063B22]">
           Farmer or supplier
         </label>
         <select
+          id="filter-supplier"
           value={supplierFilter}
           onChange={(e) => setSupplierFilter(e.target.value)}
           className="w-full h-9 px-3 rounded-xl border border-[#D4E2D9] bg-[#FAFDFB] text-sm text-[#0B2E1E] focus:outline-none focus:ring-2 focus:ring-[#118A44]/40"
@@ -382,6 +424,7 @@ function MarketplaceContent() {
             <Search className="w-4 h-4 text-[#6B8476] absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
+              aria-label="Search produce"
               placeholder="Search maize, beans, tomatoes..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -391,17 +434,64 @@ function MarketplaceContent() {
 
           <div className="flex items-center gap-2.5">
             <ThemeToggle />
-            <button
-              className="relative p-2 rounded-full text-[#375245] hover:bg-[#F2F6F3]"
-              aria-label="Notifications"
-            >
-              <Bell className="w-5 h-5" />
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-500 ring-2 ring-white" />
-            </button>
+
+            {/* Live Notifications Dropdown */}
+            <div className="relative" ref={notifRef}>
+              <button
+                type="button"
+                onClick={() => setNotifOpen((v) => !v)}
+                className="relative p-2 rounded-full text-[#375245] hover:bg-[#F2F6F3]"
+                aria-label="Notifications"
+                aria-expanded={notifOpen}
+              >
+                <Bell className="w-5 h-5" />
+                {unreadNotifications > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white">
+                    {unreadNotifications}
+                  </span>
+                )}
+              </button>
+
+              {notifOpen && (
+                <div className="absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-xl border border-[#DCE8DF] overflow-hidden z-50">
+                  <div className="px-4 py-3 border-b border-[#EEF4F0] flex items-center justify-between">
+                    <span className="text-sm font-extrabold text-[#063B22]">Notifications</span>
+                    {unreadNotifications > 0 && (
+                      <button
+                        type="button"
+                        onClick={markAllNotificationsRead}
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#118A44] hover:underline"
+                      >
+                        <CheckCheck className="w-3.5 h-3.5" />
+                        Mark all read
+                      </button>
+                    )}
+                  </div>
+                  <div className="max-h-72 overflow-y-auto divide-y divide-[#EEF4F0]">
+                    {notifications.slice(0, 5).map((n) => (
+                      <Link
+                        key={n.id}
+                        href={n.href}
+                        onClick={() => setNotifOpen(false)}
+                        className={`block px-4 py-3 hover:bg-[#F7FAF8] transition-colors ${
+                          !n.read ? "bg-[#E6F5EC]/60" : ""
+                        }`}
+                      >
+                        <p className="text-xs font-bold text-[#063B22]">{n.title}</p>
+                        <p className="text-xs text-[#5A7265] mt-0.5">{n.description}</p>
+                        <p className="text-[10px] text-[#7A9083] mt-1">{n.time}</p>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
             <Link
               href={isAuthenticated ? dashboardHref : "/login"}
               className="w-9 h-9 rounded-full bg-[#0E7A3D] text-white font-bold text-xs flex items-center justify-center shrink-0 hover:bg-[#0B6231] transition-colors"
               title={isAuthenticated ? "Go to Dashboard" : "Sign In"}
+              aria-label={isAuthenticated ? "Go to Dashboard" : "Sign In"}
             >
               {initials}
             </Link>
@@ -424,19 +514,30 @@ function MarketplaceContent() {
                   : `${activeCategory} — ${activeCategoryMeta?.marketSegment}`}
               </p>
             </div>
-            <button
-              onClick={() => setMobileFiltersOpen(true)}
-              className="lg:hidden inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-[#DCE8DF] text-xs font-bold text-[#063B22] self-start"
-            >
-              <SlidersHorizontal className="w-4 h-4 text-[#118A44]" />
-              Filters {activeFilterCount > 0 ? `(${activeFilterCount})` : ""}
-            </button>
+            <div className="flex items-center gap-2 self-start sm:self-auto">
+              <Link
+                href="/dashboard/favourite"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-[#DCE8DF] text-xs font-bold text-[#063B22] hover:bg-[#E6F5EC]"
+              >
+                <Heart className="w-3.5 h-3.5 text-red-500 fill-red-500" />
+                Saved ({savedIds.length})
+              </Link>
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen(true)}
+                className="lg:hidden inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-[#DCE8DF] text-xs font-bold text-[#063B22]"
+              >
+                <SlidersHorizontal className="w-4 h-4 text-[#118A44]" />
+                Filters {activeFilterCount > 0 ? `(${activeFilterCount})` : ""}
+              </button>
+            </div>
           </div>
 
           <div className="sm:hidden relative">
             <Search className="w-4 h-4 text-[#6B8476] absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
+              aria-label="Search produce"
               placeholder="Search maize, beans, tomatoes..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -447,6 +548,8 @@ function MarketplaceContent() {
           {/* Emoji Category Chips */}
           <div className="flex items-center gap-2.5 overflow-x-auto pb-1">
             <button
+              type="button"
+              aria-pressed={activeCategory === "All produce"}
               onClick={() => setActiveCategory("All produce")}
               className={`shrink-0 px-4 py-2.5 rounded-2xl border text-sm font-bold transition-all ${
                 activeCategory === "All produce"
@@ -461,6 +564,8 @@ function MarketplaceContent() {
               return (
                 <button
                   key={cat.id}
+                  type="button"
+                  aria-pressed={isActive}
                   onClick={() => setActiveCategory(isActive ? "All produce" : cat.name)}
                   className={`shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl border text-sm font-bold transition-all ${
                     isActive
@@ -487,6 +592,7 @@ function MarketplaceContent() {
               </p>
               {activeFilterCount > 0 && (
                 <button
+                  type="button"
                   onClick={clearFilters}
                   className="text-xs font-semibold text-[#118A44] hover:underline"
                 >
@@ -503,6 +609,7 @@ function MarketplaceContent() {
                   Try clearing one or more district, price, harvest date, or method filters.
                 </p>
                 <button
+                  type="button"
                   onClick={clearFilters}
                   className="mt-4 px-5 py-2 rounded-xl bg-[#0E7A3D] text-white text-sm font-semibold hover:bg-[#0B6231]"
                 >
@@ -513,6 +620,7 @@ function MarketplaceContent() {
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
                 {filteredProducts.map((product) => {
                   const catMeta = getCategoryMeta(product.category)
+                  const isSaved = savedIds.includes(product.id)
                   return (
                     <div
                       key={product.id}
@@ -522,13 +630,28 @@ function MarketplaceContent() {
                         <img
                           src={parseImage(product)}
                           alt={product.title}
+                          loading="lazy"
+                          decoding="async"
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         />
                         <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-white/95 text-[#063B22] text-[10px] font-bold shadow-xs">
                           {catMeta.emoji} {catMeta.shortName}
                         </span>
+                        <button
+                          type="button"
+                          onClick={() => toggleSaved(product.id)}
+                          aria-label={isSaved ? `Remove ${product.title} from saved items` : `Save ${product.title}`}
+                          aria-pressed={isSaved}
+                          className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/95 text-[#063B22] flex items-center justify-center shadow hover:scale-105 transition-transform"
+                        >
+                          <Heart
+                            className={`w-4 h-4 ${
+                              isSaved ? "text-red-500 fill-red-500" : "text-[#5A7265]"
+                            }`}
+                          />
+                        </button>
                         {product.product_form && (
-                          <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-[#063B22]/85 text-white text-[10px] font-semibold">
+                          <span className="absolute bottom-2.5 left-2.5 px-2 py-0.5 rounded-full bg-[#063B22]/85 text-white text-[10px] font-semibold">
                             {product.product_form}
                           </span>
                         )}
@@ -578,10 +701,11 @@ function MarketplaceContent() {
                         )}
 
                         <button
+                          type="button"
                           onClick={() => {
                             setSelectedProduct(product)
                             setOrderQty(String(product.min_order_quantity ?? 10))
-                            setOrderPlaced(false)
+                            setOrderPlacedId(null)
                           }}
                           className="mt-auto pt-2 w-full py-2.5 rounded-xl bg-[#0E7A3D] hover:bg-[#0B6231] text-white text-xs font-semibold transition-colors"
                         >
@@ -607,6 +731,9 @@ function MarketplaceContent() {
         <div
           className="fixed inset-0 z-50 lg:hidden bg-black/45 backdrop-blur-[1px] flex justify-end"
           onClick={() => setMobileFiltersOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Marketplace filters"
         >
           <div
             className="w-full max-w-xs h-full bg-white p-5 overflow-y-auto shadow-2xl"
@@ -614,6 +741,8 @@ function MarketplaceContent() {
           >
             <div className="flex justify-end mb-2">
               <button
+                type="button"
+                aria-label="Close filters"
                 onClick={() => setMobileFiltersOpen(false)}
                 className="p-1.5 rounded-lg text-[#5A7265] hover:bg-[#F3F7F4]"
               >
@@ -622,6 +751,7 @@ function MarketplaceContent() {
             </div>
             {filtersPanel}
             <button
+              type="button"
               onClick={() => setMobileFiltersOpen(false)}
               className="mt-5 w-full py-2.5 rounded-xl bg-[#0E7A3D] text-white text-sm font-semibold"
             >
@@ -636,6 +766,9 @@ function MarketplaceContent() {
         <div
           className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[1px] flex items-center justify-center p-4"
           onClick={() => setSelectedProduct(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${selectedProduct.title} details`}
         >
           <div
             className="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl border border-[#DCE8DF]"
@@ -648,6 +781,8 @@ function MarketplaceContent() {
                 className="w-full h-full object-cover"
               />
               <button
+                type="button"
+                aria-label="Close product details"
                 onClick={() => setSelectedProduct(null)}
                 className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/95 text-[#063B22] flex items-center justify-center shadow"
               >
@@ -656,25 +791,34 @@ function MarketplaceContent() {
             </div>
 
             <div className="p-6 space-y-4">
-              {orderPlaced ? (
+              {orderPlacedId ? (
                 <div className="text-center py-6 space-y-3">
                   <CheckCircle2 className="w-12 h-12 text-[#118A44] mx-auto" />
                   <h3 className="text-xl font-extrabold text-[#063B22]">
-                    Order Request Sent!
+                    Order {orderPlacedId} Placed!
                   </h3>
                   <p className="text-sm text-[#4A6557]">
-                    {selectedProduct.farmer_name || "The farmer"} has received your request for{" "}
+                    Your request for{" "}
                     <strong>
                       {orderQty} {selectedProduct.unit}
                     </strong>{" "}
-                    of {selectedProduct.title}.
+                    of {selectedProduct.title} is now live in Orders.
                   </p>
-                  <button
-                    onClick={() => setSelectedProduct(null)}
-                    className="mt-2 px-6 py-2.5 rounded-xl bg-[#0E7A3D] text-white text-sm font-semibold"
-                  >
-                    Back to Marketplace
-                  </button>
+                  <div className="flex items-center justify-center gap-2 pt-1">
+                    <Link
+                      href="/dashboard/orders"
+                      className="px-5 py-2.5 rounded-xl bg-[#0E7A3D] text-white text-sm font-semibold"
+                    >
+                      Track Order
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedProduct(null)}
+                      className="px-5 py-2.5 rounded-xl border border-[#D4E2D9] text-[#063B22] text-sm font-semibold"
+                    >
+                      Keep Browsing
+                    </button>
+                  </div>
                 </div>
               ) : (
                 <>
@@ -741,10 +885,11 @@ function MarketplaceContent() {
 
                   <div className="flex items-end gap-3 pt-1">
                     <div className="w-32">
-                      <label className="block text-xs font-semibold text-[#375245] mb-1">
+                      <label htmlFor="modal-order-qty" className="block text-xs font-semibold text-[#375245] mb-1">
                         Quantity ({selectedProduct.unit})
                       </label>
                       <input
+                        id="modal-order-qty"
                         type="number"
                         min={1}
                         max={selectedProduct.available_quantity}
@@ -754,13 +899,14 @@ function MarketplaceContent() {
                       />
                     </div>
                     <button
-                      onClick={() => setOrderPlaced(true)}
-                      className="flex-1 h-10 rounded-xl bg-[#0E7A3D] hover:bg-[#0B6231] text-white text-sm font-semibold shadow-sm transition-colors"
+                      type="button"
+                      disabled={submittingOrder}
+                      onClick={handleRequestOrder}
+                      className="flex-1 h-10 rounded-xl bg-[#0E7A3D] hover:bg-[#0B6231] disabled:opacity-60 text-white text-sm font-semibold shadow-sm transition-colors"
                     >
-                      Request Order • UGX{" "}
-                      {(
-                        Math.max(1, Number(orderQty) || 1) * selectedProduct.price_per_unit
-                      ).toLocaleString()}
+                      {submittingOrder
+                        ? "Sending..."
+                        : `Request Order • UGX ${(Math.max(1, Number(orderQty) || 1) * selectedProduct.price_per_unit).toLocaleString()}`}
                     </button>
                   </div>
                 </>

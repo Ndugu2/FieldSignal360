@@ -13,6 +13,7 @@ import {
   CheckCircle2,
   AlertTriangle,
 } from "lucide-react"
+import { useAppData } from "@/contexts/AppDataContext"
 
 type MgmtTab = "users" | "products" | "reports" | "settings"
 
@@ -56,6 +57,7 @@ const SAMPLE_USERS = [
 ]
 
 export default function AdminDashboard() {
+  const { products, toggleVerifyMethod } = useAppData()
   const [activeTab, setActiveTab] = useState<MgmtTab>("users")
 
   const kpis = [
@@ -188,9 +190,14 @@ export default function AdminDashboard() {
           {activeTab === "products" && (
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <h2 className="text-lg font-extrabold text-[#063B22]">
-                  Marketplace Moderation
-                </h2>
+                <div>
+                  <h2 className="text-lg font-extrabold text-[#063B22]">
+                    Marketplace Verification ({products.length})
+                  </h2>
+                  <p className="text-xs text-[#5A7265]">
+                    Approve or revoke verified farming method badges live.
+                  </p>
+                </div>
                 <Link
                   href="/marketplace"
                   className="text-xs font-semibold text-[#118A44] hover:underline"
@@ -198,24 +205,31 @@ export default function AdminDashboard() {
                   Open Marketplace →
                 </Link>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {[
-                  { name: "Tomatoes (Kampala)", price: "UGX 1,500/kg", status: "Approved" },
-                  { name: "Maize (Jinja)", price: "UGX 1,200/kg", status: "Approved" },
-                  { name: "Beans (Mbale)", price: "UGX 1,800/kg", status: "Featured" },
-                  { name: "Cassava (Iganga)", price: "UGX 1,000/kg", status: "Approved" },
-                ].map((item) => (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[340px] overflow-y-auto pr-1">
+                {products.map((item) => (
                   <div
-                    key={item.name}
-                    className="p-3.5 rounded-xl bg-[#F7FAF8] border border-[#E4EEE8] flex items-center justify-between"
+                    key={item.id}
+                    className="p-3.5 rounded-xl bg-[#F7FAF8] border border-[#E4EEE8] flex items-center justify-between gap-2"
                   >
-                    <div>
-                      <p className="font-bold text-sm text-[#063B22]">{item.name}</p>
-                      <p className="text-xs text-[#118A44] font-semibold">{item.price}</p>
+                    <div className="min-w-0">
+                      <p className="font-bold text-sm text-[#063B22] truncate">
+                        {item.title} ({item.district})
+                      </p>
+                      <p className="text-xs text-[#118A44] font-semibold">
+                        UGX {item.price_per_unit.toLocaleString()}/{item.unit} • {item.farming_method || "Conv."}
+                      </p>
                     </div>
-                    <span className="px-2 py-0.5 rounded-full bg-[#E6F5EC] text-[#0E7A3D] text-[11px] font-semibold">
-                      {item.status}
-                    </span>
+                    <button
+                      type="button"
+                      onClick={() => toggleVerifyMethod(item.id)}
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 transition-colors ${
+                        item.is_method_verified
+                          ? "bg-[#E6F5EC] text-[#0E7A3D] hover:bg-amber-100 hover:text-amber-800"
+                          : "bg-amber-100 text-amber-800 hover:bg-[#E6F5EC] hover:text-[#0E7A3D]"
+                      }`}
+                    >
+                      {item.is_method_verified ? "Verified ✓" : "Approve"}
+                    </button>
                   </div>
                 ))}
               </div>

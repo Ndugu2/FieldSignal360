@@ -4,6 +4,7 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { CloudUpload, X, CheckCircle2, Tag } from "lucide-react"
 import { useAuth } from "@/contexts/AuthContext"
+import { useAppData } from "@/contexts/AppDataContext"
 import {
   UGANDA_DISTRICTS,
   CROP_CATEGORIES_META,
@@ -16,6 +17,7 @@ const UNIT_OPTIONS = ["kg", "bags", "crates", "bunches", "tonnes"]
 export default function AddProducePage() {
   const router = useRouter()
   const { user, token } = useAuth()
+  const { addListing } = useAppData()
   const [formData, setFormData] = useState({
     category: CROP_CATEGORIES_META[0].name,
     cropName: CROP_CATEGORIES_META[0].crops[0],
@@ -23,8 +25,8 @@ export default function AddProducePage() {
     unit: "kg",
     price: "1200",
     location: "Jinja",
-    harvestDate: "",
-    condition: "Fresh",
+    harvestDate: new Date().toISOString().split("T")[0],
+    productForm: "Fresh",
     farmingMethod: "Organic",
     description: "",
   })
@@ -84,8 +86,8 @@ export default function AddProducePage() {
           unit: formData.unit,
           price_per_unit: Number(formData.price),
           district: formData.location,
-          harvest_date: formData.harvestDate,
-          condition: formData.condition,
+          harvest_date: formData.harvestDate || new Date().toISOString().split("T")[0],
+          product_form: formData.productForm,
           farming_method: formData.farmingMethod,
           description:
             formData.description ||
@@ -97,6 +99,10 @@ export default function AddProducePage() {
       const result = await response.json()
       if (!result.success) {
         throw new Error(result.error || "Failed to publish listing")
+      }
+
+      if (result.data) {
+        addListing(result.data)
       }
 
       setSuccess(true)
@@ -273,10 +279,11 @@ export default function AddProducePage() {
               {/* New Filter Fields */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-[#063B22] mb-1.5">
+                  <label htmlFor="produce-harvest-date" className="block text-xs font-bold text-[#063B22] mb-1.5">
                     Harvest Date
                   </label>
                   <input
+                    id="produce-harvest-date"
                     type="date"
                     value={formData.harvestDate}
                     onChange={(e) => setFormData({ ...formData, harvestDate: e.target.value })}
@@ -285,12 +292,13 @@ export default function AddProducePage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#063B22] mb-1.5">
-                    Condition <span className="text-red-500">*</span>
+                  <label htmlFor="produce-form" className="block text-xs font-bold text-[#063B22] mb-1.5">
+                    Form <span className="text-red-500">*</span>
                   </label>
                   <select
-                    value={formData.condition}
-                    onChange={(e) => setFormData({ ...formData, condition: e.target.value })}
+                    id="produce-form"
+                    value={formData.productForm}
+                    onChange={(e) => setFormData({ ...formData, productForm: e.target.value })}
                     required
                     className="w-full h-11 px-3 rounded-xl border border-[#D4E2D9] bg-[#FAFDFB] text-sm text-[#0B2E1E] focus:outline-none focus:ring-2 focus:ring-[#118A44]/40 focus:border-[#118A44]"
                   >
@@ -301,10 +309,11 @@ export default function AddProducePage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#063B22] mb-1.5">
+                  <label htmlFor="produce-method" className="block text-xs font-bold text-[#063B22] mb-1.5">
                     Farming Method <span className="text-red-500">*</span>
                   </label>
                   <select
+                    id="produce-method"
                     value={formData.farmingMethod}
                     onChange={(e) => setFormData({ ...formData, farmingMethod: e.target.value })}
                     required
@@ -386,6 +395,7 @@ export default function AddProducePage() {
                     <button
                       type="button"
                       onClick={() => removeImage(i)}
+                      aria-label={`Remove uploaded image ${i + 1}`}
                       className="absolute top-1 right-1 w-5 h-5 rounded-full bg-red-500 text-white flex items-center justify-center"
                     >
                       <X className="w-3 h-3" />
