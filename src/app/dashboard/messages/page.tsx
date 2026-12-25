@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useRef, useEffect } from "react"
-import { Search, Send, CheckCheck, Phone, MapPin } from "lucide-react"
+import { Search, Send, CheckCheck, Phone, MapPin, ArrowLeft } from "lucide-react"
 import { useAppData } from "@/contexts/AppDataContext"
 
 interface MsgItem {
@@ -77,6 +77,7 @@ export default function MessagesPage() {
   const { markMessagesRead } = useAppData()
   const [threads, setThreads] = useState<Thread[]>(INITIAL_THREADS)
   const [activeId, setActiveId] = useState<string>("t1")
+  const [mobileShowChat, setMobileShowChat] = useState(false)
   const [search, setSearch] = useState("")
   const [draft, setDraft] = useState("")
   const endRef = useRef<HTMLDivElement>(null)
@@ -93,6 +94,7 @@ export default function MessagesPage() {
 
   const openThread = (id: string) => {
     setActiveId(id)
+    setMobileShowChat(true)
     setThreads((prev) =>
       prev.map((t) => (t.id === id ? { ...t, unread: 0 } : t))
     )
@@ -136,9 +138,13 @@ export default function MessagesPage() {
         </p>
       </div>
 
-      <div className="bg-white rounded-2xl border border-[#E2EBE5] shadow-sm overflow-hidden grid grid-cols-1 md:grid-cols-12 min-h-[560px]">
+      <div className="bg-white rounded-2xl border border-[#E2EBE5] shadow-sm overflow-hidden grid grid-cols-1 md:grid-cols-12 h-[calc(100dvh-210px)] min-h-[460px] max-h-[720px]">
         {/* Conversation List */}
-        <div className="md:col-span-4 border-r border-[#E2EBE5] flex flex-col">
+        <div
+          className={`${
+            mobileShowChat ? "hidden md:flex" : "flex"
+          } md:col-span-4 border-b md:border-b-0 md:border-r border-[#E2EBE5] flex-col min-h-0`}
+        >
           <div className="p-4 border-b border-[#EEF4F0]">
             <div className="relative">
               <Search className="w-4 h-4 text-[#6B8476] absolute left-3 top-1/2 -translate-y-1/2" />
@@ -199,20 +205,32 @@ export default function MessagesPage() {
         </div>
 
         {/* Active Chat Pane */}
-        <div className="md:col-span-8 flex flex-col">
+        <div
+          className={`${
+            mobileShowChat ? "flex" : "hidden md:flex"
+          } md:col-span-8 flex-col min-h-0`}
+        >
           {/* Header */}
-          <div className="px-5 py-4 border-b border-[#E2EBE5] flex items-center justify-between bg-white">
-            <div className="flex items-center gap-3">
+          <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-[#E2EBE5] flex items-center justify-between gap-2 bg-white">
+            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+              <button
+                type="button"
+                onClick={() => setMobileShowChat(false)}
+                aria-label="Back to contacts"
+                className="md:hidden p-1.5 -ml-1 rounded-lg text-[#063B22] hover:bg-[#E6F5EC]"
+              >
+                <ArrowLeft className="w-5 h-5" />
+              </button>
               <div
-                className={`w-10 h-10 rounded-full ${activeThread.color} text-white text-xs font-bold flex items-center justify-center`}
+                className={`w-10 h-10 rounded-full ${activeThread.color} text-white text-xs font-bold flex items-center justify-center shrink-0`}
               >
                 {activeThread.initials}
               </div>
-              <div>
-                <p className="font-bold text-sm text-[#063B22]">{activeThread.name}</p>
-                <p className="text-xs text-[#5A7265] flex items-center gap-1">
-                  <MapPin className="w-3 h-3 text-[#118A44]" />
-                  {activeThread.role} • {activeThread.district}
+              <div className="min-w-0">
+                <p className="font-bold text-sm text-[#063B22] truncate">{activeThread.name}</p>
+                <p className="text-xs text-[#5A7265] flex items-center gap-1 truncate">
+                  <MapPin className="w-3 h-3 text-[#118A44] shrink-0" />
+                  <span className="truncate">{activeThread.role} • {activeThread.district}</span>
                 </p>
               </div>
             </div>
@@ -235,7 +253,7 @@ export default function MessagesPage() {
                 className={`flex ${m.sender === "me" ? "justify-end" : "justify-start"}`}
               >
                 <div
-                  className={`max-w-[78%] px-4 py-2.5 rounded-2xl text-sm shadow-xs ${
+                  className={`max-w-[88%] sm:max-w-[78%] px-4 py-2.5 rounded-2xl text-sm shadow-xs ${
                     m.sender === "me"
                       ? "bg-[#0E7A3D] text-white rounded-tr-sm"
                       : "bg-white border border-[#E2EBE5] text-[#0B2E1E] rounded-tl-sm"

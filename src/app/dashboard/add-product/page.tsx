@@ -407,18 +407,18 @@ export default function AddProducePage() {
           </div>
 
           {/* Actions */}
-          <div className="flex items-center justify-end gap-3 pt-2 border-t border-[#E6EFE9]">
+          <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-3 pt-2 border-t border-[#E6EFE9]">
             <button
               type="button"
               onClick={() => router.back()}
-              className="px-6 py-2.5 rounded-xl border border-[#CFDCD4] text-sm font-semibold text-[#063B22] hover:bg-[#F3F7F4] transition-colors"
+              className="w-full sm:w-auto px-6 py-2.5 rounded-xl border border-[#CFDCD4] text-sm font-semibold text-[#063B22] hover:bg-[#F3F7F4] transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isLoading}
-              className="px-7 py-2.5 rounded-xl bg-[#0E7A3D] hover:bg-[#0B6231] text-white text-sm font-semibold shadow-sm transition-colors disabled:opacity-60"
+              className="w-full sm:w-auto px-7 py-2.5 rounded-xl bg-[#0E7A3D] hover:bg-[#0B6231] text-white text-sm font-semibold shadow-sm transition-colors disabled:opacity-60"
             >
               {isLoading ? "Publishing..." : "Publish Listing"}
             </button>
