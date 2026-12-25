@@ -20,6 +20,8 @@ import {
   Users,
   ShieldCheck,
   X,
+  Map,
+  User,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/contexts/AuthContext"
@@ -38,8 +40,10 @@ interface NavItem {
 const farmerNavItems: NavItem[] = [
   { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard, matchExact: true },
   { name: "My Farm", href: "/dashboard/production", icon: Sprout },
+  { name: "My Farms", href: "/dashboard/farms", icon: Map },
   { name: "My Crops", href: "/dashboard/crops", icon: Wheat },
   { name: "My Produce", href: "/dashboard/add-product", icon: Package },
+  { name: "Profile", href: "/dashboard/profile", icon: User },
   { name: "Orders", href: "/dashboard/orders", icon: ShoppingBag },
   { name: "Messages", href: "/dashboard/messages", icon: MessageSquare, badge: 3 },
   { name: "Market Prices", href: "/dashboard/prices", icon: TrendingUp },
@@ -51,6 +55,7 @@ const farmerNavItems: NavItem[] = [
 const buyerNavItems: NavItem[] = [
   { name: "Dashboard", href: "/dashboard/buyer", icon: LayoutDashboard, matchExact: true },
   { name: "Browse Produce", href: "/marketplace", icon: Store },
+  { name: "Profile", href: "/dashboard/profile", icon: User },
   { name: "My Orders", href: "/dashboard/orders", icon: ShoppingBag },
   { name: "Messages", href: "/dashboard/messages", icon: MessageSquare, badge: 2 },
   { name: "Saved Items", href: "/dashboard/favourite", icon: Heart },

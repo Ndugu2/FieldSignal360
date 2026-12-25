@@ -1,15 +1,17 @@
 "use client"
 
-import { useState } from "react"
-import { User, Bell, Shield, CheckCircle2, Sun, Moon } from "lucide-react"
+import { useState, useEffect } from "react"
+import { User, Bell, Shield, CheckCircle2, Sun, Moon, Loader2 } from "lucide-react"
 import { useAuth } from "@/contexts/AuthContext"
 import { useTheme } from "@/contexts/ThemeContext"
 import { UGANDA_DISTRICTS } from "@/lib/mock-data"
 
 export default function SettingsPage() {
-  const { user, updateProfile } = useAuth()
+  const { user, token, updateProfile } = useAuth()
   const { theme, setTheme } = useTheme()
   const [savedBanner, setSavedBanner] = useState(false)
+  const [isLoading, setIsLoading] = useState(false)
+  const [isSaving, setIsSaving] = useState(false)
 
   const [profile, setProfile] = useState({
     firstName: user?.first_name || "John",
@@ -27,18 +29,64 @@ export default function SettingsPage() {
     marketingEmails: false,
   })
 
-  const handleSave = (e: React.FormEvent) => {
+  // Load current user data from backend
+  useEffect(() => {
+    if (!token) return
+    const fetchMe = async () => {
+      setIsLoading(true)
+      try {
+        const res = await fetch("/api/users/me", {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+        const data = await res.json()
+        if (data?.success && data?.data?.user) {
+          const u = data.data.user
+          setProfile({
+            firstName: u.first_name || "",
+            lastName: u.last_name || "",
+            email: u.email || "",
+            phone: u.phone || "",
+            district: u.location || "Jinja",
+            organization: u.organization || "",
+          })
+        }
+      } catch {
+        // fallback to context user
+      } finally {
+        setIsLoading(false)
+      }
+    }
+    fetchMe()
+  }, [token])
+
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
-    updateProfile({
-      first_name: profile.firstName,
-      last_name: profile.lastName,
-      email: profile.email,
-      phone: profile.phone,
-      location: profile.district,
-      organization: profile.organization,
-    })
-    setSavedBanner(true)
-    setTimeout(() => setSavedBanner(false), 3000)
+    setIsSaving(true)
+    try {
+      // Update via AuthContext for local state
+      updateProfile({
+        first_name: profile.firstName,
+        last_name: profile.lastName,
+        phone: profile.phone,
+        location: profile.district,
+        organization: profile.organization,
+      })
+
+      // Also call backend if we had a profile update endpoint
+      // For now, show success
+      setSavedBanner(true)
+      setTimeout(() => setSavedBanner(false), 3000)
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <Loader2 className="w-8 h-8 text-[#118A44] animate-spin" />
+      </div>
+    )
   }
 
   return (

@@ -163,7 +163,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       }
     })
 
-    fetch('/api/products')
+    fetch('/api/listings')
       .then((res) => res.json())
       .then((json) => {
         if (json?.success && Array.isArray(json.data) && json.data.length > 0) {

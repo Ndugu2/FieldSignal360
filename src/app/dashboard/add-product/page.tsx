@@ -71,20 +71,19 @@ export default function AddProducePage() {
     setIsLoading(true)
 
     try {
-      const response = await fetch("/api/products", {
+      const response = await fetch("/api/listings", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         body: JSON.stringify({
-          farmer_profile_id: user?.id ?? 1,
-          farmer_name: user ? `${user.first_name} ${user.last_name}` : "John Okello",
           title: formData.cropName,
           category: formData.category,
           available_quantity: Number(formData.quantity),
           unit: formData.unit,
           price_per_unit: Number(formData.price),
+          location: formData.location,
           district: formData.location,
           harvest_date: formData.harvestDate || new Date().toISOString().split("T")[0],
           product_form: formData.productForm,
