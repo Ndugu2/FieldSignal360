@@ -2,35 +2,31 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { X } from "lucide-react"
 import { useAuth } from "@/contexts/AuthContext"
-import type { UserRole } from "@/types"
 
 export default function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated, isLoading, token, user, switchDemoRole } = useAuth()
+  const { isAuthenticated, isLoading, token, user } = useAuth()
   const pathname = usePathname()
+  const router = useRouter()
   const [showDemoBanner, setShowDemoBanner] = useState(true)
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
-      const targetRole: UserRole = pathname?.startsWith("/dashboard/buyer")
-        ? "buyer"
-        : pathname?.startsWith("/dashboard/ngo")
-        ? "ngo"
-        : pathname?.startsWith("/dashboard/admin")
-        ? "admin"
-        : "farmer"
-      switchDemoRole(targetRole)
+      const nextParam = pathname ? `?next=${encodeURIComponent(pathname)}` : ""
+      router.replace(`/login${nextParam}`)
     }
-  }, [isAuthenticated, isLoading, pathname, switchDemoRole])
+  }, [isAuthenticated, isLoading, pathname, router])
 
-  if (isLoading) {
+  if (isLoading || !isAuthenticated) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-[#F2F6F3]">
         <div className="text-center">
           <div className="w-11 h-11 border-4 border-[#118A44] border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="mt-3 text-sm font-medium text-[#375245]">Loading FieldSignal 360...</p>
+          <p className="mt-3 text-sm font-medium text-[#375245]">
+            {isLoading ? "Loading FieldSignal 360..." : "Redirecting to sign in..."}
+          </p>
         </div>
       </div>
     )

@@ -10,11 +10,11 @@ import {
   EyeOff,
   User,
   Phone,
-  Building2,
 } from "lucide-react"
 import { useAuth } from "@/contexts/AuthContext"
 import { BrandLogo } from "@/components/ui/BrandLogo"
 import { ThemeToggle } from "@/components/ui/ThemeToggle"
+import { UGANDA_DISTRICTS } from "@/lib/mock-data"
 import type { UserRole } from "@/types"
 
 interface AuthSplitViewProps {
@@ -23,12 +23,14 @@ interface AuthSplitViewProps {
 
 export function AuthSplitView({ initialTab = "login" }: AuthSplitViewProps) {
   const router = useRouter()
-  const { login, register, switchDemoRole } = useAuth()
+  const { login, register, switchDemoRole, isAuthenticated, isLoading: authLoading, token } = useAuth()
   const [tab, setTab] = useState<"login" | "register">(initialTab)
   const [showPassword, setShowPassword] = useState(false)
   const [rememberMe, setRememberMe] = useState(true)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState("")
+  const [notice, setNotice] = useState("")
+  const [nextPath, setNextPath] = useState<string | null>(null)
 
   // Login fields
   const [loginEmail, setLoginEmail] = useState("")
@@ -42,21 +44,44 @@ export function AuthSplitView({ initialTab = "login" }: AuthSplitViewProps) {
     phone: "",
     role: "farmer" as UserRole,
     organization: "",
+    location: "",
     password: "",
     confirmPassword: "",
   })
 
   useEffect(() => {
     if (typeof window === "undefined") return
-    const roleParam = new URLSearchParams(window.location.search).get("role")
-    if (roleParam && ["farmer", "buyer", "ngo", "admin"].includes(roleParam)) {
+    const params = new URLSearchParams(window.location.search)
+    const roleParam = params.get("role")
+    const nextParam = params.get("next")
+    if (nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//")) {
+      queueMicrotask(() => {
+        setNextPath(nextParam)
+        setNotice("Please sign in to continue to the page you requested.")
+      })
+    }
+    if (roleParam && ["farmer", "buyer"].includes(roleParam)) {
       queueMicrotask(() =>
         setRegData((prev) => ({ ...prev, role: roleParam as UserRole }))
       )
     }
   }, [])
 
-  const redirectForRole = (role: string) => {
+  // Already signed in — send users to their dashboard instead of the form.
+  // Demo sessions stay on the form so users can switch roles or sign in for real.
+  const isRealSession = isAuthenticated && token !== "demo-session-token"
+  useEffect(() => {
+    if (!authLoading && isRealSession) {
+      const target = nextPath || "/dashboard"
+      queueMicrotask(() => router.replace(target))
+    }
+  }, [authLoading, isRealSession, nextPath, router])
+
+  const redirectAfterAuth = (role: string) => {
+    if (nextPath) {
+      router.push(nextPath)
+      return
+    }
     if (role === "buyer") router.push("/dashboard/buyer")
     else if (role === "ngo") router.push("/dashboard/ngo")
     else if (role === "admin") router.push("/dashboard/admin")
@@ -66,10 +91,11 @@ export function AuthSplitView({ initialTab = "login" }: AuthSplitViewProps) {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
     setError("")
+    setNotice("")
     setIsLoading(true)
     try {
-      const loggedUser = await login(loginEmail, loginPassword)
-      redirectForRole(loggedUser.role)
+      const loggedUser = await login(loginEmail, loginPassword, rememberMe)
+      redirectAfterAuth(loggedUser.role)
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Login failed")
     } finally {
@@ -80,8 +106,17 @@ export function AuthSplitView({ initialTab = "login" }: AuthSplitViewProps) {
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault()
     setError("")
+    setNotice("")
+    if (regData.password.length < 8) {
+      setError("Password must be at least 8 characters")
+      return
+    }
     if (regData.password !== regData.confirmPassword) {
       setError("Passwords do not match")
+      return
+    }
+    if (regData.phone && !/^[+\d][\d\s-]{6,}$/.test(regData.phone.trim())) {
+      setError("Enter a valid phone number, e.g. +256 772 123 456")
       return
     }
     setIsLoading(true)
@@ -94,8 +129,9 @@ export function AuthSplitView({ initialTab = "login" }: AuthSplitViewProps) {
         phone: regData.phone,
         role: regData.role,
         organization: regData.organization,
+        location: regData.location,
       })
-      redirectForRole(created.role)
+      redirectAfterAuth(created.role)
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Registration failed")
     } finally {
@@ -103,9 +139,14 @@ export function AuthSplitView({ initialTab = "login" }: AuthSplitViewProps) {
     }
   }
 
+  const handleSocial = (provider: string) => {
+    setError("")
+    setNotice(`${provider} sign-in is coming soon. Use email or a quick demo account for now.`)
+  }
+
   const handleQuickDemo = (role: UserRole) => {
     switchDemoRole(role)
-    redirectForRole(role)
+    redirectAfterAuth(role)
   }
 
   return (
@@ -142,6 +183,7 @@ export function AuthSplitView({ initialTab = "login" }: AuthSplitViewProps) {
               onClick={() => {
                 setTab("login")
                 setError("")
+                setNotice("")
               }}
               className={`pb-3.5 text-base font-bold transition-colors relative ${
                 tab === "login"
@@ -159,6 +201,7 @@ export function AuthSplitView({ initialTab = "login" }: AuthSplitViewProps) {
               onClick={() => {
                 setTab("register")
                 setError("")
+                setNotice("")
               }}
               className={`pb-3.5 text-base font-bold transition-colors relative ${
                 tab === "register"
@@ -176,6 +219,11 @@ export function AuthSplitView({ initialTab = "login" }: AuthSplitViewProps) {
           {error && (
             <div className="mb-4 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
               {error}
+            </div>
+          )}
+          {notice && (
+            <div className="mb-4 px-4 py-3 rounded-xl bg-[#E6F5EC] border border-[#BFE8CF] text-[#0B5230] text-sm">
+              {notice}
             </div>
           )}
 
@@ -252,7 +300,7 @@ export function AuthSplitView({ initialTab = "login" }: AuthSplitViewProps) {
               <div className="space-y-2.5">
                 <button
                   type="button"
-                  onClick={() => handleQuickDemo("farmer")}
+                  onClick={() => handleSocial("Google")}
                   className="w-full h-11 rounded-xl border border-[#D4E2D9] bg-white hover:bg-[#F3F7F4] text-sm font-medium text-[#1E3A2C] flex items-center justify-center gap-2.5 transition-colors"
                 >
                   <svg className="w-4 h-4" viewBox="0 0 24 24">
@@ -265,7 +313,7 @@ export function AuthSplitView({ initialTab = "login" }: AuthSplitViewProps) {
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleQuickDemo("buyer")}
+                  onClick={() => handleSocial("Microsoft")}
                   className="w-full h-11 rounded-xl border border-[#D4E2D9] bg-white hover:bg-[#F3F7F4] text-sm font-medium text-[#1E3A2C] flex items-center justify-center gap-2.5 transition-colors"
                 >
                   <svg className="w-4 h-4" viewBox="0 0 21 21">
@@ -305,7 +353,11 @@ export function AuthSplitView({ initialTab = "login" }: AuthSplitViewProps) {
                 Don&apos;t have an account?{" "}
                 <button
                   type="button"
-                  onClick={() => setTab("register")}
+                  onClick={() => {
+                    setTab("register")
+                    setError("")
+                    setNotice("")
+                  }}
                   className="font-bold text-[#118A44] hover:text-[#063B22]"
                 >
                   Register now
@@ -364,24 +416,24 @@ export function AuthSplitView({ initialTab = "login" }: AuthSplitViewProps) {
                   onChange={(e) => setRegData({ ...regData, role: e.target.value as UserRole })}
                   className="w-full h-10 px-3 rounded-xl border border-[#D4E2D9] bg-[#FAFDFB] text-sm text-[#0B2E1E] focus:outline-none focus:ring-2 focus:ring-[#118A44]/40 focus:border-[#118A44]"
                 >
-                  <option value="farmer">Farmer</option>
-                  <option value="buyer">Buyer</option>
-                  <option value="ngo">NGO</option>
-                  <option value="admin">Administrator</option>
+                  <option value="farmer">I want to sell produce (Farmer)</option>
+                  <option value="buyer">I want to buy produce (Buyer)</option>
                 </select>
               </div>
 
-              {(regData.role === "ngo" || regData.role === "admin") && (
-                <div className="relative">
-                  <Building2 className="w-4 h-4 text-[#6B8476] absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    placeholder="Organization Name"
-                    value={regData.organization}
-                    onChange={(e) => setRegData({ ...regData, organization: e.target.value })}
-                    className="w-full h-10 pl-9 pr-3 rounded-xl border border-[#D4E2D9] bg-[#FAFDFB] text-sm focus:outline-none focus:ring-2 focus:ring-[#118A44]/40 focus:border-[#118A44]"
-                  />
-                </div>
-              )}
+              <select
+                value={regData.location}
+                onChange={(e) => setRegData({ ...regData, location: e.target.value })}
+                required
+                className="w-full h-10 px-3 rounded-xl border border-[#D4E2D9] bg-[#FAFDFB] text-sm text-[#0B2E1E] focus:outline-none focus:ring-2 focus:ring-[#118A44]/40 focus:border-[#118A44]"
+              >
+                <option value="">Select your district</option>
+                {UGANDA_DISTRICTS.map((d) => (
+                  <option key={d} value={d}>
+                    {d}
+                  </option>
+                ))}
+              </select>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="relative">
@@ -392,6 +444,7 @@ export function AuthSplitView({ initialTab = "login" }: AuthSplitViewProps) {
                     value={regData.password}
                     onChange={(e) => setRegData({ ...regData, password: e.target.value })}
                     required
+                    minLength={8}
                     className="w-full h-10 pl-9 pr-3 rounded-xl border border-[#D4E2D9] bg-[#FAFDFB] text-sm focus:outline-none focus:ring-2 focus:ring-[#118A44]/40 focus:border-[#118A44]"
                   />
                 </div>
@@ -403,10 +456,14 @@ export function AuthSplitView({ initialTab = "login" }: AuthSplitViewProps) {
                     value={regData.confirmPassword}
                     onChange={(e) => setRegData({ ...regData, confirmPassword: e.target.value })}
                     required
+                    minLength={8}
                     className="w-full h-10 pl-9 pr-3 rounded-xl border border-[#D4E2D9] bg-[#FAFDFB] text-sm focus:outline-none focus:ring-2 focus:ring-[#118A44]/40 focus:border-[#118A44]"
                   />
                 </div>
               </div>
+              <p className="text-[11px] text-[#7A9083] -mt-1">
+                Password must be at least 8 characters.
+              </p>
 
               <button
                 type="submit"
@@ -420,7 +477,11 @@ export function AuthSplitView({ initialTab = "login" }: AuthSplitViewProps) {
                 Already have an account?{" "}
                 <button
                   type="button"
-                  onClick={() => setTab("login")}
+                  onClick={() => {
+                    setTab("login")
+                    setError("")
+                    setNotice("")
+                  }}
                   className="font-bold text-[#118A44] hover:text-[#063B22]"
                 >
                   Sign In

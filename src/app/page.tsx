@@ -144,7 +144,7 @@ export default function Home() {
               Explore All Platform Screens
             </h2>
             <p className="text-[#4A6557] mt-2 text-sm sm:text-base">
-              Click any module below to jump directly into the live FieldSignal 360 workspace.
+              Sign in or choose a quick demo role to explore any FieldSignal 360 dashboard.
             </p>
           </div>
 

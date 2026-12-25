@@ -87,8 +87,8 @@ docker compose -f FieldSignal360/docker-compose.yml up --build
 - [x] Importable n8n workflow template (`docs/n8n-order-workflow.json`) for Order Alerts + QuickBooks Online
 - [x] Separate cloud deployment exercise guide (`docs/cloud-deployments.md`: GCP, AWS, Azure)
 - [x] Solana SHA-256 proof digest preview (`src/lib/proof-hash.ts`) on `/dashboard/invoices`
+- [x] Strict auth redirect in `ProtectedRoute` (`?next=` return after login / Quick Demo)
 - [ ] Replace mock API arrays with live SQL queries via `mysql2` / Prisma / Drizzle
-- [ ] Disable demo auto-login in `ProtectedRoute` when deploying to production
 - [ ] Enable live QuickBooks Online OAuth credentials in n8n
 - [ ] Execute cloud deployment exercises (GCP Cloud Run → AWS App Runner → Azure Container Apps)
 - [ ] Optional live Solana Devnet memo submission using `@solana/web3.js`

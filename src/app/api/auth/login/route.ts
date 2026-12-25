@@ -17,12 +17,11 @@ export async function POST(request: Request) {
       return NextResponse.json(response, { status: 400 })
     }
 
-    const user = DEMO_USERS.find((u) => u.email.toLowerCase() === email.toLowerCase())
+    const user = DEMO_USERS.find((u) => u.email.toLowerCase() === String(email).toLowerCase())
     if (!user || !user.password_hash) {
       const response: ApiResponse<null> = {
         success: false,
-        error:
-          'Invalid credentials. Demo accounts: farmer@example.com, buyer@example.com, ngo@example.com, or admin@example.com (password: password123).',
+        error: 'Invalid email or password',
       }
       return NextResponse.json(response, { status: 401 })
     }
@@ -31,7 +30,7 @@ export async function POST(request: Request) {
     if (!isValidPassword) {
       const response: ApiResponse<null> = {
         success: false,
-        error: 'Invalid email or password. (Demo password is password123)',
+        error: 'Invalid email or password',
       }
       return NextResponse.json(response, { status: 401 })
     }
