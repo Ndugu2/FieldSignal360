@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import type { User, ApiResponse } from '@/types'
 
 // Mock database - in production, this would be a real database
-let users: User[] = [
+const users: User[] = [
   {
     id: 1,
     email: 'farmer@example.com',

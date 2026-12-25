@@ -48,10 +48,11 @@ export function AuthSplitView({ initialTab = "login" }: AuthSplitViewProps) {
 
   useEffect(() => {
     if (typeof window === "undefined") return
-    const params = new URLSearchParams(window.location.search)
-    const roleParam = params.get("role")
+    const roleParam = new URLSearchParams(window.location.search).get("role")
     if (roleParam && ["farmer", "buyer", "ngo", "admin"].includes(roleParam)) {
-      setRegData((prev) => ({ ...prev, role: roleParam as UserRole }))
+      queueMicrotask(() =>
+        setRegData((prev) => ({ ...prev, role: roleParam as UserRole }))
+      )
     }
   }, [])
 

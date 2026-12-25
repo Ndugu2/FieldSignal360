@@ -140,18 +140,28 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const [hydrated, setHydrated] = useState(false)
 
   useEffect(() => {
+    let cached: {
+      orders?: LiveOrder[]
+      savedIds?: number[]
+      notifications?: AppNotification[]
+      unreadMessages?: number
+    } | null = null
     try {
       const raw = localStorage.getItem(STORAGE_KEY)
-      if (raw) {
-        const parsed = JSON.parse(raw)
-        if (Array.isArray(parsed.orders)) setOrders(parsed.orders)
-        if (Array.isArray(parsed.savedIds)) setSavedIds(parsed.savedIds)
-        if (Array.isArray(parsed.notifications)) setNotifications(parsed.notifications)
-        if (typeof parsed.unreadMessages === 'number') setUnreadMessages(parsed.unreadMessages)
-      }
+      if (raw) cached = JSON.parse(raw)
     } catch {
       // ignore invalid cache
     }
+
+    queueMicrotask(() => {
+      if (cached) {
+        if (Array.isArray(cached.orders)) setOrders(cached.orders)
+        if (Array.isArray(cached.savedIds)) setSavedIds(cached.savedIds)
+        if (Array.isArray(cached.notifications)) setNotifications(cached.notifications)
+        if (typeof cached.unreadMessages === 'number')
+          setUnreadMessages(cached.unreadMessages)
+      }
+    })
 
     fetch('/api/products')
       .then((res) => res.json())

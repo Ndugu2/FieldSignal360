@@ -70,7 +70,7 @@ export default function InvoicesPage() {
 
   useEffect(() => {
     if (!selected) {
-      setProofHash("")
+      queueMicrotask(() => setProofHash(""))
       return
     }
     computeProofHash({
