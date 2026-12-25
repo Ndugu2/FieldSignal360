@@ -909,6 +909,12 @@ function MarketplaceContent() {
                         : `Request Order • UGX ${(Math.max(1, Number(orderQty) || 1) * selectedProduct.price_per_unit).toLocaleString()}`}
                     </button>
                   </div>
+                  <Link
+                    href={`/marketplace/${selectedProduct.id}`}
+                    className="block w-full text-center py-2 text-xs font-bold text-[#118A44] hover:underline"
+                  >
+                    Open Full Product Details Page →
+                  </Link>
                 </>
               )}
             </div>

@@ -1,36 +1,122 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# FieldSignal 360
 
-## Getting Started
+Digital agricultural marketplace and market intelligence platform built for **Eastern Uganda** (UGX pricing, 6 crop categories, 10 priority districts, and role-based workflows for Farmers, Buyers, NGOs, and Admins).
 
-First, run the development server:
+## Repository Structure
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+```text
+FieldSignal360/
+├── src/                      # Next.js 16 App Router (frontend UI + /api/* backend routes)
+│   ├── app/                  # Public pages, dashboards, marketplace, API routes (/api/health, etc.)
+│   ├── components/           # Shared UI (Shadcn-style ui/ primitives, charts, layout, auth)
+│   ├── contexts/             # AuthContext, AppDataContext, ThemeContext
+│   └── lib/                  # Auth, CSV export, proof hashing, webhooks, utils
+├── public/images/            # Local agricultural imagery & banners
+├── backend/                  # Backend architecture notes & future microservice expansion
+├── ai-service/               # Python HTTP service (/health, /forecasts) reusing analytics/
+├── analytics/                # Python price forecasting & R seasonal report scripts + sample JSON
+├── database/                 # PostgreSQL 16 & MySQL 8.4 schemas and seed data
+├── automation/               # Webhook integration docs (n8n, Zapier, Zoho Flow, Deluge)
+├── docker/                   # PostgreSQL 16 Docker Compose stack & usage guide
+├── docs/                     # System design blueprint, architecture, Solana, cloud guides
+├── tests/                    # Node smoke tests & Python unit tests
+├── docker-compose.yml        # Full Web + MySQL 8.4 Docker stack
+├── Dockerfile                # Production Next.js container image
+├── .env.example              # Environment variable template
+└── .gitignore
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+> **Note on `frontend/`:** The working Next.js application lives directly in `src/` at the repository root (acting as both the frontend and initial Next.js API backend) so imports, `tsconfig.json`, and `Dockerfile` remain intact.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Tech Stack
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- **Frontend:** Next.js 16, React 19, TypeScript (strict), Tailwind CSS v4, Lucide icons, Shadcn-style primitives (`class-variance-authority`, `clsx`, `tailwind-merge` in `src/components/ui/`)
+- **Backend / API:** Next.js Route Handlers (`/api/*`) with `bcryptjs` and `jsonwebtoken`, plus `GET /api/health`
+- **Database:** PostgreSQL 16 (primary, `database/schema.postgres.sql`) and MySQL 8.4 (alternative, `database/schema.sql`)
+- **AI / Analytics:** Python 3.13 (`ai-service/app.py`, `analytics/price_forecast.py`) + optional Gemini / OpenAI API in `/api/assistant`
+- **Automation & Integrations:** n8n / webhook hooks, QuickBooks config template, Solana Devnet proof hashing helper
+- **DevOps:** Docker, Docker Compose, Git & GitHub
 
-## Learn More
+## Quick Start
 
-To learn more about Next.js, take a look at the following resources:
+### 1. Configure Environment Variables
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Copy `.env.example` to `.env.local` for local Next.js development:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```powershell
+Copy-Item .env.example .env.local
+```
 
-## Deploy on Vercel
+Update `JWT_SECRET` and `DATABASE_URL` as needed.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### 2. Start PostgreSQL 16 (Docker)
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+If PostgreSQL is not installed natively, start the container stack (auto-loads schema and seed data on first boot):
+
+```powershell
+docker compose -f docker/docker-compose.postgres.yml up -d
+```
+
+Optional native Windows install (if preferred over Docker):
+
+```powershell
+winget install PostgreSQL.PostgreSQL.16
+```
+
+To run the full Next.js + MySQL 8.4 stack instead:
+
+```powershell
+docker compose up --build
+```
+
+### 3. Install Dependencies & Run Next.js
+
+```powershell
+npm install
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000). Check runtime and database TCP connectivity at [http://localhost:3000/api/health](http://localhost:3000/api/health).
+
+*(From the parent `Geo Agro/` workspace root, `npm run dev`, `npm run build`, `npm start`, and `npm run lint` forward directly to `FieldSignal360/`.)*
+
+### 4. Run the Python AI / Analytics Service (Optional)
+
+```powershell
+python ai-service/app.py
+```
+
+Serves `GET /health` and `GET /forecasts` on `http://localhost:8001`.
+
+## Demo Accounts
+
+All seeded demo accounts use password **`password123`**:
+
+| Role | Email |
+| :--- | :--- |
+| Farmer | `farmer@example.com` |
+| Buyer | `buyer@example.com` |
+| NGO | `ngo@example.com` |
+| Admin | `admin@example.com` |
+
+> **Current persistence status:** `GET /api/health` checks real TCP connectivity to PostgreSQL/MySQL, and complete SQL schemas + seed files are ready in `database/`. API CRUD routes (`/api/auth/*`, `/api/products`, `/api/orders`, `/api/users`) currently still run on in-memory seed arrays and fall back cleanly until wired to a live `pg` / `mysql2` pool.
+
+## Verification & Tests
+
+Run from inside `FieldSignal360/`:
+
+```powershell
+node --test tests/foundation.test.mjs
+python -m unittest discover -s tests -v
+npm run build
+```
+
+## Documentation
+
+- [System Design Blueprint](docs/system-design.md)
+- [Architecture Overview](docs/architecture.md)
+- [Solana Proof Hashing Notes](docs/blockchain-solana.md)
+- [Cloud Deployment Guides](docs/cloud-deployments.md)
+- [Docker Configurations](docker/README.md)
+- [Backend Notes](backend/README.md)
+- [Automation Webhooks](automation/README.md)

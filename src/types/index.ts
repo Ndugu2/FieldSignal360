@@ -10,9 +10,87 @@ export interface User {
   phone?: string
   role: UserRole
   organization?: string
+  organisation_id?: number
   location?: string
   avatar_url?: string
   is_verified: boolean
+  created_at: string
+  updated_at: string
+}
+
+export type OrganisationType =
+  | 'ngo'
+  | 'cooperative'
+  | 'processor'
+  | 'exporter'
+  | 'government'
+  | 'private'
+
+export interface Organisation {
+  id: number
+  name: string
+  org_type: OrganisationType
+  registration_number?: string
+  location_id?: number
+  district?: string
+  owner_user_id?: number
+  contact_email?: string
+  contact_phone?: string
+  website?: string
+  description?: string
+  is_verified: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface Location {
+  id: number
+  country: string
+  region: string
+  district: string
+  address?: string
+  latitude?: number
+  longitude?: number
+  created_at: string
+  updated_at: string
+}
+
+export interface Farm {
+  id: number
+  user_id: number
+  owner_name?: string
+  location_id: number
+  district?: string
+  name: string
+  description?: string
+  total_area_ha?: number
+  certification_info?: string
+  image_url?: string
+  created_at: string
+  updated_at: string
+}
+
+export type FarmCropStatus =
+  | 'planning'
+  | 'planted'
+  | 'growing'
+  | 'ready_for_harvest'
+  | 'harvested'
+
+export interface FarmCrop {
+  id: number
+  farm_id: number
+  farm_name?: string
+  crop_id: number
+  crop_name?: string
+  variety?: string
+  area_planted?: number
+  planting_date?: string
+  expected_harvest_date?: string
+  current_status: FarmCropStatus
+  health_pct?: number
+  moisture_pct?: number
+  estimated_yield?: number
   created_at: string
   updated_at: string
 }
@@ -48,11 +126,13 @@ export interface BuyerProfile {
 // Product Types
 export interface Crop {
   id: number
+  category_id?: number
   name: string
   category: string
   description?: string
   growing_season?: string
   typical_yield_per_hectare?: number
+  typical_yield_per_ha?: number
   image_url?: string
   created_at: string
   updated_at: string
@@ -62,6 +142,7 @@ export interface ProduceListing {
   id: number
   farmer_profile_id: number
   farm_crop_id: number
+  location_id?: number
   title: string
   category?: string
   farmer_name?: string

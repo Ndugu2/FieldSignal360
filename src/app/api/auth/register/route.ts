@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import bcrypt from 'bcryptjs'
-import { generateToken } from '@/lib/auth'
-import { DEMO_USERS } from '@/lib/mock-data'
+import { generateToken, sanitizeUser } from '@/lib/auth'
+import { createUser, findUserByEmail } from '@/lib/repository'
 import type { User, UserRole, ApiResponse } from '@/types'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -10,7 +10,7 @@ const PHONE_RE = /^[+\d][\d\s-]{6,}$/
 export async function POST(request: Request) {
   try {
     const body = await request.json()
-    const { email, password, first_name, last_name, phone, role, organization, location } = body
+    const { email, password, first_name, last_name, phone, role, organization, organisation_id, location } = body
 
     if (!email || !password || !first_name || !last_name || !role) {
       const response: ApiResponse<null> = {
@@ -21,87 +21,76 @@ export async function POST(request: Request) {
     }
 
     if (!EMAIL_RE.test(String(email))) {
-      const response: ApiResponse<null> = {
-        success: false,
-        error: 'Enter a valid email address',
-      }
-      return NextResponse.json(response, { status: 400 })
+      return NextResponse.json(
+        { success: false, error: 'Enter a valid email address' } satisfies ApiResponse<null>,
+        { status: 400 }
+      )
     }
 
     if (String(password).length < 8) {
-      const response: ApiResponse<null> = {
-        success: false,
-        error: 'Password must be at least 8 characters',
-      }
-      return NextResponse.json(response, { status: 400 })
+      return NextResponse.json(
+        { success: false, error: 'Password must be at least 8 characters' } satisfies ApiResponse<null>,
+        { status: 400 }
+      )
     }
 
     if (phone && !PHONE_RE.test(String(phone).trim())) {
-      const response: ApiResponse<null> = {
-        success: false,
-        error: 'Enter a valid phone number, e.g. +256 772 123 456',
-      }
-      return NextResponse.json(response, { status: 400 })
+      return NextResponse.json(
+        { success: false, error: 'Enter a valid phone number, e.g. +256 772 123 456' } satisfies ApiResponse<null>,
+        { status: 400 }
+      )
     }
 
     // Self-registration is limited to farmers and buyers —
     // NGO and admin accounts are provisioned by an administrator.
-    const validRole: UserRole = role === 'buyer' ? 'buyer' : 'farmer'
     if (role !== 'farmer' && role !== 'buyer') {
-      const response: ApiResponse<null> = {
-        success: false,
-        error: 'Only farmer and buyer accounts can self-register',
-      }
-      return NextResponse.json(response, { status: 403 })
+      return NextResponse.json(
+        { success: false, error: 'Only farmer and buyer accounts can self-register' } satisfies ApiResponse<null>,
+        { status: 403 }
+      )
     }
+    const validRole: UserRole = role
 
-    const existing = DEMO_USERS.find((u) => u.email.toLowerCase() === String(email).toLowerCase())
-    if (existing) {
-      const response: ApiResponse<null> = {
-        success: false,
-        error: 'An account with this email already exists',
-      }
-      return NextResponse.json(response, { status: 409 })
+    const existing = await findUserByEmail(String(email))
+    if (existing.data) {
+      return NextResponse.json(
+        { success: false, error: 'An account with this email already exists' } satisfies ApiResponse<null>,
+        { status: 409 }
+      )
     }
 
     const password_hash = await bcrypt.hash(String(password), 10)
-
-    const newUser: User = {
-      id: DEMO_USERS.length + 1,
-      email: String(email).toLowerCase(),
+    const created = await createUser({
+      email: String(email),
       password_hash,
       first_name: String(first_name),
       last_name: String(last_name),
       phone: phone ? String(phone).trim() : undefined,
       role: validRole,
-      organization: validRole === 'buyer' ? organization || undefined : undefined,
+      organization: organization ? String(organization) : undefined,
+      organisation_id: organisation_id ? Number(organisation_id) : undefined,
       location: location ? String(location) : undefined,
-      is_verified: false,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    }
-
-    DEMO_USERS.push(newUser)
-
-    const token = generateToken({
-      userId: newUser.id,
-      email: newUser.email,
-      role: newUser.role,
     })
 
-    const { password_hash: _, ...userWithoutPassword } = newUser
+    const token = generateToken({
+      userId: created.data.id,
+      email: created.data.email,
+      role: created.data.role,
+    })
 
-    const response: ApiResponse<{ user: User; token: string }> = {
+    const response: ApiResponse<{ user: Omit<User, 'password_hash'>; token: string }> = {
       success: true,
-      data: { user: userWithoutPassword as User, token },
+      data: { user: sanitizeUser(created.data), token },
       message: 'User registered successfully',
     }
-    return NextResponse.json(response, { status: 201 })
+    return NextResponse.json(response, {
+      status: 201,
+      headers: { 'X-Data-Source': created.source },
+    })
   } catch {
-    const response: ApiResponse<null> = {
-      success: false,
-      error: 'Internal server error',
-    }
-    return NextResponse.json(response, { status: 500 })
+    return NextResponse.json(
+      { success: false, error: 'Internal server error' } satisfies ApiResponse<null>,
+      { status: 500 }
+    )
   }
 }

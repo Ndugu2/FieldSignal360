@@ -95,7 +95,9 @@ export default function SavedItemsPage() {
                 </button>
               </div>
               <div className="p-4 flex flex-col flex-1">
-                <h3 className="font-bold text-[#063B22]">{product.title}</h3>
+                <Link href={`/marketplace/${product.id}`} className="hover:text-[#118A44]">
+                  <h3 className="font-bold text-[#063B22]">{product.title}</h3>
+                </Link>
                 <p className="text-sm font-extrabold text-[#118A44] mt-0.5">
                   UGX {product.price_per_unit.toLocaleString()}/{product.unit}
                 </p>

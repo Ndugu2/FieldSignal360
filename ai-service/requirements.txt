@@ -1,0 +1,7 @@
+# Optional production dependencies (ai-service/app.py runs with Python 3.13 stdlib alone)
+# Uncomment when extending with FastAPI or live LLM SDKs:
+# fastapi>=0.115.0
+# uvicorn>=0.32.0
+# google-genai>=0.3.0
+# openai>=1.55.0
+# psycopg[binary]>=3.2.0

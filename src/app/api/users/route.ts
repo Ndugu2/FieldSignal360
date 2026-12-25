@@ -1,89 +1,81 @@
 import { NextResponse } from 'next/server'
-import type { User, ApiResponse } from '@/types'
+import bcrypt from 'bcryptjs'
+import { sanitizeUser } from '@/lib/auth'
+import { requirePermission } from '@/lib/permissions'
+import { createUser, findUserByEmail, listUsers } from '@/lib/repository'
+import type { ApiResponse, UserRole } from '@/types'
 
-// Mock database - in production, this would be a real database
-const users: User[] = [
-  {
-    id: 1,
-    email: 'farmer@example.com',
-    first_name: 'John',
-    last_name: 'Doe',
-    phone: '+2348001234567',
-    role: 'farmer',
-    is_verified: true,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString()
-  },
-  {
-    id: 2,
-    email: 'buyer@example.com',
-    first_name: 'Jane',
-    last_name: 'Smith',
-    phone: '+2348007654321',
-    role: 'buyer',
-    is_verified: true,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString()
-  }
-]
+const VALID_ROLES: readonly UserRole[] = ['farmer', 'buyer', 'ngo', 'admin']
 
-export async function GET() {
-  const response: ApiResponse<User[]> = {
-    success: true,
-    data: users
-  }
-  return NextResponse.json(response)
+export async function GET(request: Request) {
+  const auth = requirePermission(request, 'users:read:any')
+  if (auth.response) return auth.response
+
+  const result = await listUsers()
+  return NextResponse.json(
+    {
+      success: true,
+      data: result.data.map(sanitizeUser),
+    },
+    { headers: { 'X-Data-Source': result.source } }
+  )
 }
 
 export async function POST(request: Request) {
+  const auth = requirePermission(request, 'users:read:any')
+  if (auth.response) return auth.response
+
   try {
     const body = await request.json()
-    const { email, first_name, last_name, phone, role } = body
+    const { email, password, first_name, last_name, phone, role, organization, organisation_id } = body
 
-    // Validate input
     if (!email || !first_name || !last_name || !role) {
-      const response: ApiResponse<null> = {
-        success: false,
-        error: 'Missing required fields'
-      }
-      return NextResponse.json(response, { status: 400 })
+      return NextResponse.json(
+        { success: false, error: 'Missing required fields' } satisfies ApiResponse<null>,
+        { status: 400 }
+      )
     }
 
-    // Check if user already exists
-    if (users.find(u => u.email === email)) {
-      const response: ApiResponse<null> = {
-        success: false,
-        error: 'User already exists'
-      }
-      return NextResponse.json(response, { status: 409 })
+    if (!VALID_ROLES.includes(role)) {
+      return NextResponse.json(
+        { success: false, error: 'Invalid role' } satisfies ApiResponse<null>,
+        { status: 400 }
+      )
     }
 
-    // Create new user
-    const newUser: User = {
-      id: users.length + 1,
-      email,
-      first_name,
-      last_name,
-      phone,
+    const existing = await findUserByEmail(String(email))
+    if (existing.data) {
+      return NextResponse.json(
+        { success: false, error: 'User already exists' } satisfies ApiResponse<null>,
+        { status: 409 }
+      )
+    }
+
+    const rawPassword = password ? String(password) : 'TempPass123!'
+    const password_hash = await bcrypt.hash(rawPassword, 10)
+    const created = await createUser({
+      email: String(email),
+      password_hash,
+      first_name: String(first_name),
+      last_name: String(last_name),
+      phone: phone ? String(phone) : undefined,
       role,
-      is_verified: false,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
-    }
+      organization: organization ? String(organization) : undefined,
+      organisation_id: organisation_id ? Number(organisation_id) : undefined,
+    })
 
-    users.push(newUser)
-
-    const response: ApiResponse<User> = {
-      success: true,
-      data: newUser,
-      message: 'User created successfully'
-    }
-    return NextResponse.json(response, { status: 201 })
-  } catch (error) {
-    const response: ApiResponse<null> = {
-      success: false,
-      error: 'Internal server error'
-    }
-    return NextResponse.json(response, { status: 500 })
+    return NextResponse.json(
+      {
+        success: true,
+        data: sanitizeUser(created.data),
+        message: 'User created successfully',
+      },
+      { status: 201, headers: { 'X-Data-Source': created.source } }
+    )
+  } catch {
+    return NextResponse.json(
+      { success: false, error: 'Internal server error' } satisfies ApiResponse<null>,
+      { status: 500 }
+    )
   }
 }
