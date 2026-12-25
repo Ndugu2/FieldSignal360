@@ -286,7 +286,7 @@ export function AuthSplitView({ initialTab = "login" }: AuthSplitViewProps) {
                   Email: <code className="font-mono">farmer@example.com</code> • Password:{" "}
                   <code className="font-mono">password123</code>
                 </p>
-                <div className="grid grid-cols-4 gap-2">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {(["farmer", "buyer", "ngo", "admin"] as UserRole[]).map((role) => (
                     <button
                       key={role}
@@ -313,7 +313,7 @@ export function AuthSplitView({ initialTab = "login" }: AuthSplitViewProps) {
             </div>
           ) : (
             <form onSubmit={handleRegister} className="space-y-3.5">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="relative">
                   <User className="w-4 h-4 text-[#6B8476] absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
@@ -348,7 +348,7 @@ export function AuthSplitView({ initialTab = "login" }: AuthSplitViewProps) {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="relative">
                   <Phone className="w-4 h-4 text-[#6B8476] absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
@@ -382,7 +382,7 @@ export function AuthSplitView({ initialTab = "login" }: AuthSplitViewProps) {
                 </div>
               )}
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="relative">
                   <Lock className="w-4 h-4 text-[#6B8476] absolute left-3 top-1/2 -translate-y-1/2" />
                   <input

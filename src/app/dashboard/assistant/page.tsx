@@ -108,7 +108,7 @@ export default function AIAssistantPage() {
     : "JO"
 
   return (
-    <div className="bg-white rounded-2xl border border-[#E2EBE5] shadow-sm flex flex-col min-h-[calc(100vh-140px)] overflow-hidden">
+    <div className="bg-white rounded-2xl border border-[#E2EBE5] shadow-sm flex flex-col h-[calc(100dvh-130px)] sm:h-[calc(100vh-140px)] min-h-[460px] overflow-hidden">
       {/* Header (Screen 8) */}
       <div className="px-6 py-5 border-b border-[#E6EFE9] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
@@ -130,7 +130,7 @@ export default function AIAssistantPage() {
         {messages.map((msg) =>
           msg.role === "user" ? (
             <div key={msg.id} className="flex items-start justify-end gap-3">
-              <div className="max-w-[78%] rounded-2xl rounded-tr-sm bg-[#DDF5E6] border border-[#C1E9D0] px-4 py-3 text-sm font-medium text-[#063B22] shadow-xs">
+              <div className="max-w-[88%] sm:max-w-[78%] rounded-2xl rounded-tr-sm bg-[#DDF5E6] border border-[#C1E9D0] px-4 py-3 text-sm font-medium text-[#063B22] shadow-xs">
                 {msg.content}
               </div>
               <div className="w-9 h-9 rounded-full bg-[#063B22] text-white text-xs font-bold flex items-center justify-center shrink-0">
@@ -142,7 +142,7 @@ export default function AIAssistantPage() {
               <div className="w-9 h-9 rounded-full bg-[#E6F5EC] border border-[#B8DEC6] flex items-center justify-center shrink-0">
                 <Sprout className="w-5 h-5 text-[#0E7A3D]" />
               </div>
-              <div className="max-w-[82%] rounded-2xl rounded-tl-sm bg-[#EFF7F2] border border-[#D4E9DC] px-5 py-4 text-sm text-[#163425] space-y-3 shadow-xs">
+              <div className="max-w-[88%] sm:max-w-[82%] rounded-2xl rounded-tl-sm bg-[#EFF7F2] border border-[#D4E9DC] px-4 sm:px-5 py-3.5 sm:py-4 text-sm text-[#163425] space-y-3 shadow-xs">
                 <p className="leading-relaxed whitespace-pre-line">{msg.content}</p>
                 {msg.insights && msg.insights.length > 0 && (
                   <div className="space-y-1.5 pt-1">

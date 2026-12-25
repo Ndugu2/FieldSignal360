@@ -324,7 +324,7 @@ export default function CropsPage() {
           <form
             onSubmit={handleAdd}
             onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-[#DCE8DF] space-y-4"
+            className="bg-white rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-6 shadow-2xl border border-[#DCE8DF] space-y-4"
           >
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-extrabold text-[#063B22]">Add New Crop Plot</h3>
@@ -387,7 +387,7 @@ export default function CropsPage() {
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-bold text-[#063B22] mb-1">District</label>
                 <select

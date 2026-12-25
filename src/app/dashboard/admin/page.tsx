@@ -241,7 +241,7 @@ export default function AdminDashboard() {
               <h2 className="text-lg font-extrabold text-[#063B22]">
                 Trade & Financial Summary
               </h2>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="p-4 rounded-xl bg-[#F7FAF8] border border-[#E4EEE8]">
                   <p className="text-xs text-[#5A7265]">Total Trade Volume</p>
                   <p className="text-xl font-extrabold text-[#063B22] mt-1">UGX 2.3B+</p>

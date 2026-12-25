@@ -432,7 +432,7 @@ function MarketplaceContent() {
             />
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             <ThemeToggle />
 
             {/* Live Notifications Dropdown */}
@@ -453,7 +453,7 @@ function MarketplaceContent() {
               </button>
 
               {notifOpen && (
-                <div className="absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-xl border border-[#DCE8DF] overflow-hidden z-50">
+                <div className="fixed inset-x-3 top-[72px] sm:inset-x-auto sm:top-auto sm:absolute sm:right-0 sm:mt-2 sm:w-80 bg-white rounded-2xl shadow-xl border border-[#DCE8DF] overflow-hidden z-50">
                   <div className="px-4 py-3 border-b border-[#EEF4F0] flex items-center justify-between">
                     <span className="text-sm font-extrabold text-[#063B22]">Notifications</span>
                     {unreadNotifications > 0 && (
@@ -771,7 +771,7 @@ function MarketplaceContent() {
           aria-label={`${selectedProduct.title} details`}
         >
           <div
-            className="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl border border-[#DCE8DF]"
+            className="bg-white rounded-2xl max-w-lg w-full max-h-[90dvh] overflow-y-auto shadow-2xl border border-[#DCE8DF]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="relative aspect-[16/10] bg-[#F2F6F3]">
@@ -854,7 +854,7 @@ function MarketplaceContent() {
                     {selectedProduct.description}
                   </p>
 
-                  <div className="grid grid-cols-2 gap-3 p-3.5 rounded-xl bg-[#F3F7F4] text-xs">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-xl bg-[#F3F7F4] text-xs">
                     <div>
                       <p className="text-[#5A7265]">Available Stock</p>
                       <p className="font-bold text-[#063B22] mt-0.5">
@@ -883,8 +883,8 @@ function MarketplaceContent() {
                     </div>
                   </div>
 
-                  <div className="flex items-end gap-3 pt-1">
-                    <div className="w-32">
+                  <div className="flex flex-col sm:flex-row sm:items-end gap-3 pt-1">
+                    <div className="w-full sm:w-32">
                       <label htmlFor="modal-order-qty" className="block text-xs font-semibold text-[#375245] mb-1">
                         Quantity ({selectedProduct.unit})
                       </label>

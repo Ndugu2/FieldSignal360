@@ -94,7 +94,7 @@ export default function DashboardLayout({
                 </button>
 
                 {notifOpen && (
-                  <div className="absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-xl border border-[#DCE8DF] overflow-hidden z-50">
+                  <div className="fixed inset-x-3 top-[68px] sm:inset-x-auto sm:top-auto sm:absolute sm:right-0 sm:mt-2 sm:w-80 bg-white rounded-2xl shadow-xl border border-[#DCE8DF] overflow-hidden z-50">
                     <div className="px-4 py-3 border-b border-[#EEF4F0] flex items-center justify-between">
                       <span className="text-sm font-extrabold text-[#063B22]">Notifications</span>
                       {unreadNotifications > 0 && (
@@ -185,7 +185,7 @@ export default function DashboardLayout({
           </header>
 
           {/* Main Dashboard Content */}
-          <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1400px] w-full mx-auto">
+          <main className="flex-1 p-3.5 sm:p-6 lg:p-8 pb-20 lg:pb-8 max-w-[1400px] w-full mx-auto min-w-0">
             {children}
           </main>
         </div>
