@@ -7,7 +7,7 @@ import { useTheme } from "@/contexts/ThemeContext"
 import { UGANDA_DISTRICTS } from "@/lib/mock-data"
 
 export default function SettingsPage() {
-  const { user } = useAuth()
+  const { user, updateProfile } = useAuth()
   const { theme, setTheme } = useTheme()
   const [savedBanner, setSavedBanner] = useState(false)
 
@@ -29,6 +29,14 @@ export default function SettingsPage() {
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault()
+    updateProfile({
+      first_name: profile.firstName,
+      last_name: profile.lastName,
+      email: profile.email,
+      phone: profile.phone,
+      location: profile.district,
+      organization: profile.organization,
+    })
     setSavedBanner(true)
     setTimeout(() => setSavedBanner(false), 3000)
   }
@@ -66,24 +74,27 @@ export default function SettingsPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold text-[#063B22] mb-1">First Name</label>
+              <label htmlFor="settings-first-name" className="block text-xs font-bold text-[#063B22] mb-1">First Name</label>
               <input
+                id="settings-first-name"
                 value={profile.firstName}
                 onChange={(e) => setProfile({ ...profile, firstName: e.target.value })}
                 className="w-full h-10 px-3.5 rounded-xl border border-[#D4E2D9] bg-[#FAFDFB] text-sm focus:outline-none focus:ring-2 focus:ring-[#118A44]/40"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-[#063B22] mb-1">Last Name</label>
+              <label htmlFor="settings-last-name" className="block text-xs font-bold text-[#063B22] mb-1">Last Name</label>
               <input
+                id="settings-last-name"
                 value={profile.lastName}
                 onChange={(e) => setProfile({ ...profile, lastName: e.target.value })}
                 className="w-full h-10 px-3.5 rounded-xl border border-[#D4E2D9] bg-[#FAFDFB] text-sm focus:outline-none focus:ring-2 focus:ring-[#118A44]/40"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-[#063B22] mb-1">Email Address</label>
+              <label htmlFor="settings-email" className="block text-xs font-bold text-[#063B22] mb-1">Email Address</label>
               <input
+                id="settings-email"
                 type="email"
                 value={profile.email}
                 onChange={(e) => setProfile({ ...profile, email: e.target.value })}
@@ -91,16 +102,18 @@ export default function SettingsPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-[#063B22] mb-1">Phone (Mobile Money)</label>
+              <label htmlFor="settings-phone" className="block text-xs font-bold text-[#063B22] mb-1">Phone (Mobile Money)</label>
               <input
+                id="settings-phone"
                 value={profile.phone}
                 onChange={(e) => setProfile({ ...profile, phone: e.target.value })}
                 className="w-full h-10 px-3.5 rounded-xl border border-[#D4E2D9] bg-[#FAFDFB] text-sm focus:outline-none focus:ring-2 focus:ring-[#118A44]/40"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-[#063B22] mb-1">Primary District</label>
+              <label htmlFor="settings-district" className="block text-xs font-bold text-[#063B22] mb-1">Primary District</label>
               <select
+                id="settings-district"
                 value={profile.district}
                 onChange={(e) => setProfile({ ...profile, district: e.target.value })}
                 className="w-full h-10 px-3 rounded-xl border border-[#D4E2D9] bg-[#FAFDFB] text-sm focus:outline-none focus:ring-2 focus:ring-[#118A44]/40"
@@ -111,8 +124,9 @@ export default function SettingsPage() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-bold text-[#063B22] mb-1">Farm / Business Name</label>
+              <label htmlFor="settings-org" className="block text-xs font-bold text-[#063B22] mb-1">Farm / Business Name</label>
               <input
+                id="settings-org"
                 value={profile.organization}
                 onChange={(e) => setProfile({ ...profile, organization: e.target.value })}
                 className="w-full h-10 px-3.5 rounded-xl border border-[#D4E2D9] bg-[#FAFDFB] text-sm focus:outline-none focus:ring-2 focus:ring-[#118A44]/40"

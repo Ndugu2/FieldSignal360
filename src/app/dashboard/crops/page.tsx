@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import {
   Plus,
   Sprout,
@@ -135,6 +135,14 @@ export default function CropsPage() {
   const [crops, setCrops] = useState<CropRecord[]>(INITIAL_CROPS)
   const [activeCategory, setActiveCategory] = useState<string>("All")
   const [modalOpen, setModalOpen] = useState(false)
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setModalOpen(false)
+    }
+    document.addEventListener("keydown", onKey)
+    return () => document.removeEventListener("keydown", onKey)
+  }, [])
   const [newCrop, setNewCrop] = useState({
     category: CROP_CATEGORIES_META[0].name,
     name: CROP_CATEGORIES_META[0].crops[0],
@@ -322,6 +330,7 @@ export default function CropsPage() {
               <h3 className="text-lg font-extrabold text-[#063B22]">Add New Crop Plot</h3>
               <button
                 type="button"
+                aria-label="Close add crop dialog"
                 onClick={() => setModalOpen(false)}
                 className="p-1.5 rounded-lg text-[#5A7265] hover:bg-[#F3F7F4]"
               >

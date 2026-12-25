@@ -76,6 +76,7 @@ export function UgandaMap() {
                 fontSize="9.5"
                 fontWeight="700"
                 fill="#063B22"
+                className="uganda-map-pin-label"
               >
                 {pin.name}
               </text>

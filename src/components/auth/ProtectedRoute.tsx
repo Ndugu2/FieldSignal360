@@ -1,17 +1,19 @@
 "use client"
 
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
+import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { X } from "lucide-react"
 import { useAuth } from "@/contexts/AuthContext"
 import type { UserRole } from "@/types"
 
 export default function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated, isLoading, switchDemoRole } = useAuth()
+  const { isAuthenticated, isLoading, token, user, switchDemoRole } = useAuth()
   const pathname = usePathname()
+  const [showDemoBanner, setShowDemoBanner] = useState(true)
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
-      // Auto-select the matching demo persona so every screen can be previewed immediately
       const targetRole: UserRole = pathname?.startsWith("/dashboard/buyer")
         ? "buyer"
         : pathname?.startsWith("/dashboard/ngo")
@@ -34,5 +36,27 @@ export default function ProtectedRoute({ children }: { children: React.ReactNode
     )
   }
 
-  return <>{children}</>
+  return (
+    <>
+      {children}
+      {token === "demo-session-token" && showDemoBanner && (
+        <div className="fixed bottom-4 right-4 z-40 max-w-xs bg-[#063B22]/95 text-white text-xs rounded-2xl px-4 py-2.5 shadow-lg border border-emerald-700/60 flex items-center gap-3 backdrop-blur">
+          <span className="leading-snug">
+            <strong className="text-emerald-300">Demo Mode</strong> ({user?.role || "farmer"}) —{" "}
+            <Link href="/login" className="underline hover:text-emerald-200">
+              Sign in
+            </Link>
+          </span>
+          <button
+            type="button"
+            onClick={() => setShowDemoBanner(false)}
+            aria-label="Dismiss demo mode notice"
+            className="p-0.5 rounded hover:bg-emerald-800/80 text-emerald-200"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+    </>
+  )
 }

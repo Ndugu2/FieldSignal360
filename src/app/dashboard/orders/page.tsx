@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import Link from "next/link"
 import {
   Search,
@@ -13,84 +13,10 @@ import {
   X,
 } from "lucide-react"
 import { useAuth } from "@/contexts/AuthContext"
+import { useAppData, type LiveOrder, type LiveOrderStatus } from "@/contexts/AppDataContext"
 
-type OrderStatus = "Pending" | "Confirmed" | "In Transit" | "Delivered" | "Cancelled"
-
-interface OrderRecord {
-  id: string
-  item: string
-  quantity: string
-  total: number
-  counterparty: string
-  district: string
-  date: string
-  status: OrderStatus
-  image: string
-  notes: string
-}
-
-const INITIAL_ORDERS: OrderRecord[] = [
-  {
-    id: "ORD-2401",
-    item: "Maize",
-    quantity: "2 bags (200 kg)",
-    total: 240000,
-    counterparty: "Kampala Grain Hub",
-    district: "Kampala",
-    date: "2h ago",
-    status: "Pending",
-    image: "/images/maize.jpg",
-    notes: "Dry yellow maize, moisture under 13%.",
-  },
-  {
-    id: "ORD-2400",
-    item: "Beans",
-    quantity: "3 bags (300 kg)",
-    total: 540000,
-    counterparty: "Mary Wanyama",
-    district: "Mbale",
-    date: "3h ago",
-    status: "Confirmed",
-    image: "/images/beans.jpg",
-    notes: "Sorted red speckled beans packed in 100kg sacks.",
-  },
-  {
-    id: "ORD-2398",
-    item: "Tomatoes",
-    quantity: "5 crates (150 kg)",
-    total: 225000,
-    counterparty: "Fresh Table Bistro",
-    district: "Wakiso",
-    date: "Yesterday",
-    status: "In Transit",
-    image: "/images/tomatoes.jpg",
-    notes: "Morning dispatch via Jinja–Kampala highway.",
-  },
-  {
-    id: "ORD-2395",
-    item: "Cassava",
-    quantity: "5 bags (500 kg)",
-    total: 500000,
-    counterparty: "Busoga Foods Ltd",
-    district: "Iganga",
-    date: "1d ago",
-    status: "Delivered",
-    image: "/images/cassava.jpg",
-    notes: "Delivered and inspected at processing yard.",
-  },
-  {
-    id: "ORD-2391",
-    item: "Maize",
-    quantity: "4 bags (400 kg)",
-    total: 480000,
-    counterparty: "Eastern Millers Co.",
-    district: "Jinja",
-    date: "3d ago",
-    status: "Delivered",
-    image: "/images/maize.jpg",
-    notes: "Payment settled via MTN Mobile Money.",
-  },
-]
+type OrderStatus = LiveOrderStatus
+type OrderRecord = LiveOrder
 
 const STATUS_TABS: ("All" | OrderStatus)[] = [
   "All",
@@ -117,11 +43,19 @@ function statusStyle(status: OrderStatus): string {
 
 export default function OrdersPage() {
   const { user } = useAuth()
+  const { orders, updateOrderStatus: syncOrderStatus } = useAppData()
   const isBuyer = user?.role === "buyer"
-  const [orders, setOrders] = useState<OrderRecord[]>(INITIAL_ORDERS)
   const [statusFilter, setStatusFilter] = useState<"All" | OrderStatus>("All")
   const [search, setSearch] = useState("")
   const [selectedOrder, setSelectedOrder] = useState<OrderRecord | null>(null)
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSelectedOrder(null)
+    }
+    document.addEventListener("keydown", onKey)
+    return () => document.removeEventListener("keydown", onKey)
+  }, [])
 
   const filtered = orders.filter((o) => {
     const matchesStatus = statusFilter === "All" || o.status === statusFilter
@@ -136,9 +70,7 @@ export default function OrdersPage() {
   })
 
   const updateOrderStatus = (id: string, nextStatus: OrderStatus) => {
-    setOrders((prev) =>
-      prev.map((o) => (o.id === id ? { ...o, status: nextStatus } : o))
-    )
+    syncOrderStatus(id, nextStatus)
     setSelectedOrder((prev) => (prev && prev.id === id ? { ...prev, status: nextStatus } : prev))
   }
 
@@ -311,6 +243,9 @@ export default function OrdersPage() {
         <div
           className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[1px] flex items-center justify-center p-4"
           onClick={() => setSelectedOrder(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Order ${selectedOrder.id} details`}
         >
           <div
             className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-[#DCE8DF] space-y-4"
@@ -333,6 +268,8 @@ export default function OrdersPage() {
                 </div>
               </div>
               <button
+                type="button"
+                aria-label="Close order details"
                 onClick={() => setSelectedOrder(null)}
                 className="p-1.5 rounded-lg text-[#5A7265] hover:bg-[#F3F7F4]"
               >

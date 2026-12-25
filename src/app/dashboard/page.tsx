@@ -11,60 +11,50 @@ import {
   CheckCircle2,
 } from "lucide-react"
 import { useAuth } from "@/contexts/AuthContext"
+import { useAppData } from "@/contexts/AppDataContext"
 import { SalesTrendChart } from "@/components/dashboard/Charts"
 
-const RECENT_ORDERS = [
-  {
-    id: 1,
-    item: "Maize – 2 bags",
-    status: "Pending",
-    time: "2h ago",
-    buyer: "Kampala Grain Hub",
-    image: "/images/maize.jpg",
-    statusClass: "bg-amber-100 text-amber-800",
-  },
-  {
-    id: 2,
-    item: "Beans – 1 bag",
-    status: "Confirmed",
-    time: "3h ago",
-    buyer: "Mary Wanyama",
-    image: "/images/beans.jpg",
-    statusClass: "bg-emerald-100 text-emerald-800",
-  },
-  {
-    id: 3,
-    item: "Cassava – 5 bags",
-    status: "Delivered",
-    time: "1d ago",
-    buyer: "Busoga Foods Ltd",
-    image: "/images/cassava.jpg",
-    statusClass: "bg-green-600 text-white",
-  },
-]
+function statusClassFor(status: string) {
+  switch (status) {
+    case "Pending":
+      return "bg-amber-100 text-amber-800"
+    case "Confirmed":
+      return "bg-emerald-100 text-emerald-800"
+    case "In Transit":
+      return "bg-indigo-100 text-indigo-800"
+    default:
+      return "bg-green-600 text-white"
+  }
+}
 
 export default function FarmerDashboard() {
   const { user } = useAuth()
+  const { products, orders } = useAppData()
   const displayName = user ? `${user.first_name} ${user.last_name}` : "John Okello"
+
+  const activeOrderCount = orders.filter(
+    (o) => o.status !== "Delivered" && o.status !== "Cancelled"
+  ).length
+  const totalRevenue = orders.reduce((sum, o) => sum + o.total, 0) + 3295000
 
   const kpis = [
     {
       label: "Produce Listings",
-      value: "12",
+      value: String(products.length),
       icon: Store,
       iconBg: "bg-[#E6F5EC]",
       iconColor: "text-[#0E7A3D]",
     },
     {
       label: "Active Orders",
-      value: "8",
+      value: String(activeOrderCount),
       icon: ShoppingCart,
       iconBg: "bg-[#E6F5EC]",
       iconColor: "text-[#0E7A3D]",
     },
     {
       label: "Estimated Revenue",
-      value: "UGX 4,800,000",
+      value: `UGX ${totalRevenue.toLocaleString()}`,
       icon: Wallet,
       iconBg: "bg-[#E6F5EC]",
       iconColor: "text-[#0E7A3D]",
@@ -77,6 +67,8 @@ export default function FarmerDashboard() {
       iconColor: "text-[#0E7A3D]",
     },
   ]
+
+  const recentOrders = orders.slice(0, 3)
 
   return (
     <div className="space-y-6">
@@ -153,9 +145,10 @@ export default function FarmerDashboard() {
           </div>
 
           <div className="space-y-3 flex-1">
-            {RECENT_ORDERS.map((order) => (
-              <div
+            {recentOrders.map((order) => (
+              <Link
                 key={order.id}
+                href="/dashboard/orders"
                 className="flex items-center gap-3.5 p-3 rounded-xl bg-[#F7FAF8] border border-[#E8F0EB] hover:border-[#C7E0D0] transition-colors"
               >
                 <img
@@ -165,23 +158,23 @@ export default function FarmerDashboard() {
                 />
                 <div className="flex-1 min-w-0">
                   <p className="font-bold text-sm text-[#063B22] truncate">
-                    {order.item}
+                    {order.item} – {order.quantity}
                   </p>
                   <div className="flex items-center gap-2 mt-1">
                     <span
-                      className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${order.statusClass}`}
+                      className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${statusClassFor(order.status)}`}
                     >
                       {order.status}
                     </span>
                     <span className="text-[11px] text-[#6B8476] truncate">
-                      {order.buyer}
+                      {order.counterparty}
                     </span>
                   </div>
                 </div>
                 <span className="text-xs font-medium text-[#6B8476] shrink-0">
-                  {order.time}
+                  {order.date}
                 </span>
-              </div>
+              </Link>
             ))}
           </div>
 
@@ -224,13 +217,13 @@ export default function FarmerDashboard() {
           <ArrowRight className="w-4 h-4 text-[#118A44]" />
         </Link>
         <Link
-          href="/marketplace"
+          href="/dashboard/market"
           className="bg-white rounded-2xl border border-[#E2EBE5] p-4 hover:border-[#118A44] transition-colors flex items-center justify-between"
         >
           <div>
-            <p className="text-xs font-semibold text-[#5A7265]">Public Marketplace</p>
+            <p className="text-xs font-semibold text-[#5A7265]">Revenue & Stock</p>
             <p className="text-sm font-extrabold text-[#063B22] mt-0.5">
-              View live buyer listings
+              Track crop capacity & payouts
             </p>
           </div>
           <ArrowRight className="w-4 h-4 text-[#118A44]" />
