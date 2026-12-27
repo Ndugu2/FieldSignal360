@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { User, CheckCircle2, Loader2, Award, Briefcase } from "lucide-react"
+import { CheckCircle2, Loader2, Award, Briefcase } from "lucide-react"
 import { useAuth } from "@/contexts/AuthContext"
 
 export default function ProfilePage() {

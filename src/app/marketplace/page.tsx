@@ -1,6 +1,7 @@
 "use client"
 
 import { Suspense, useEffect, useMemo, useRef, useState } from "react"
+import Image from "next/image"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import {
@@ -627,12 +628,13 @@ function MarketplaceContent() {
                       className="bg-white rounded-2xl overflow-hidden border border-[#E2EBE5] shadow-sm hover:shadow-md transition-all flex flex-col group"
                     >
                       <div className="relative aspect-[4/3] overflow-hidden bg-[#F3F7F4]">
-                        <img
+                        <Image
                           src={parseImage(product)}
                           alt={product.title}
-                          loading="lazy"
-                          decoding="async"
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          fill
+                          unoptimized
+                          sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw"
+                          className="object-cover group-hover:scale-105 transition-transform duration-300"
                         />
                         <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-white/95 text-[#063B22] text-[10px] font-bold shadow-xs">
                           {catMeta.emoji} {catMeta.shortName}
@@ -775,10 +777,13 @@ function MarketplaceContent() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="relative aspect-[16/10] bg-[#F2F6F3]">
-              <img
+              <Image
                 src={parseImage(selectedProduct)}
                 alt={selectedProduct.title}
-                className="w-full h-full object-cover"
+                fill
+                unoptimized
+                sizes="(max-width: 512px) 100vw, 512px"
+                className="object-cover"
               />
               <button
                 type="button"

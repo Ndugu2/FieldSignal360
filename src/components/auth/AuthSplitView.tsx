@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import Image from "next/image"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import {
@@ -154,10 +155,12 @@ export function AuthSplitView({ initialTab = "login" }: AuthSplitViewProps) {
       <div className="w-full max-w-[980px] bg-white rounded-[24px] shadow-2xl shadow-emerald-950/10 border border-[#DCE8DF] overflow-hidden grid grid-cols-1 md:grid-cols-12 min-h-[600px]">
         {/* Left Brand Panel (Screen 2) */}
         <div className="md:col-span-5 relative bg-[#063B22] flex flex-col items-center justify-center p-8 text-center text-white overflow-hidden min-h-[240px]">
-          <img
+          <Image
             src="/images/auth-farm-hills.jpg"
             alt="Green terraced farmland hills in Uganda"
-            className="absolute inset-0 w-full h-full object-cover opacity-65"
+            fill
+            sizes="(max-width: 768px) 100vw, 40vw"
+            className="object-cover opacity-65"
           />
           <div className="absolute inset-0 bg-gradient-to-b from-[#063B22]/80 via-[#063B22]/65 to-[#042817]/90" />
 

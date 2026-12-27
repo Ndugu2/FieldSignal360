@@ -28,6 +28,9 @@ export default function SettingsPage() {
     smsAdvisory: true,
     marketingEmails: false,
   })
+  const [newPassword, setNewPassword] = useState("")
+  const [confirmPassword, setConfirmPassword] = useState("")
+  const [passwordError, setPasswordError] = useState("")
 
   // Load current user data from backend
   useEffect(() => {
@@ -61,6 +64,11 @@ export default function SettingsPage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
+    setPasswordError("")
+    if (newPassword && newPassword !== confirmPassword) {
+      setPasswordError("The new passwords do not match.")
+      return
+    }
     setIsSaving(true)
     try {
       // Update via AuthContext for local state
@@ -72,10 +80,16 @@ export default function SettingsPage() {
         organization: profile.organization,
       })
 
+      if (newPassword) {
+        throw new Error("Password changes are not available yet; no password was changed.")
+      }
+
       // Also call backend if we had a profile update endpoint
       // For now, show success
       setSavedBanner(true)
       setTimeout(() => setSavedBanner(false), 3000)
+    } catch (error) {
+      setPasswordError(error instanceof Error ? error.message : "Failed to save settings")
     } finally {
       setIsSaving(false)
     }
@@ -298,6 +312,9 @@ export default function SettingsPage() {
               <label className="block text-xs font-bold text-[#063B22] mb-1">New Password</label>
               <input
                 type="password"
+                autoComplete="new-password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="••••••••"
                 className="w-full h-10 px-3.5 rounded-xl border border-[#D4E2D9] bg-[#FAFDFB] text-sm"
               />
@@ -306,19 +323,24 @@ export default function SettingsPage() {
               <label className="block text-xs font-bold text-[#063B22] mb-1">Confirm New Password</label>
               <input
                 type="password"
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="••••••••"
                 className="w-full h-10 px-3.5 rounded-xl border border-[#D4E2D9] bg-[#FAFDFB] text-sm"
               />
             </div>
           </div>
+          {passwordError && <p role="alert" className="text-sm text-red-700">{passwordError}</p>}
         </section>
 
         <div className="flex justify-end">
           <button
             type="submit"
+            disabled={isSaving}
             className="px-7 py-2.5 rounded-xl bg-[#0E7A3D] hover:bg-[#0B6231] text-white text-sm font-semibold shadow-sm"
           >
-            Save Changes
+            {isSaving ? "Saving..." : "Save Changes"}
           </button>
         </div>
       </form>

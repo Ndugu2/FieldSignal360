@@ -1,3 +1,4 @@
+import Image from "next/image"
 import Link from "next/link"
 import {
   ArrowRight,
@@ -78,11 +79,13 @@ export default function Home() {
             {/* Right Visual — Smiling Ugandan Farmer Portrait */}
             <div className="lg:col-span-7 relative">
               <div className="relative rounded-[28px] overflow-hidden shadow-2xl shadow-emerald-950/15 border-4 border-white aspect-[16/10] bg-[#063B22]">
-                <img
+                <Image
                   src="/images/hero-farmer.jpg"
                   alt="Smiling Ugandan woman farmer holding fresh leafy greens in a sunlit field"
-                  fetchPriority="high"
-                  className="w-full h-full object-cover object-top"
+                  fill
+                  priority
+                  sizes="(max-width: 1024px) 100vw, 58vw"
+                  className="object-cover object-top"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#063B22]/60 via-transparent to-transparent" />
 
@@ -208,12 +211,13 @@ export default function Home() {
                 className="bg-white rounded-2xl overflow-hidden border border-[#E2EBE5] shadow-sm hover:shadow-md hover:border-[#118A44] transition-all flex flex-col group"
               >
                 <div className="relative h-36 overflow-hidden bg-[#F2F6F3]">
-                  <img
+                  <Image
                     src={cat.image}
                     alt={cat.name}
-                    loading="lazy"
-                    decoding="async"
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    fill
+                    unoptimized
+                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                    className="object-cover group-hover:scale-105 transition-transform duration-300"
                   />
                   <span
                     className={`absolute top-3 left-3 px-2.5 py-0.5 rounded-full text-[11px] font-bold shadow-xs ${
@@ -278,12 +282,12 @@ export default function Home() {
                 className="bg-white rounded-2xl overflow-hidden border border-[#E2EBE5] shadow-sm hover:shadow-md transition-all group"
               >
                 <div className="aspect-[4/3] overflow-hidden bg-[#F2F6F3]">
-                  <img
+                  <Image
                     src={item.img}
                     alt={item.name}
-                    loading="lazy"
-                    decoding="async"
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    fill
+                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                    className="object-cover group-hover:scale-105 transition-transform duration-300"
                   />
                 </div>
                 <div className="p-4">

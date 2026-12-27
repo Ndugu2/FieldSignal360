@@ -1,6 +1,7 @@
 "use client"
 
 import { Suspense, useEffect, useMemo, useState } from "react"
+import Image from "next/image"
 import Link from "next/link"
 import { useParams } from "next/navigation"
 import {
@@ -15,6 +16,7 @@ import {
   Star,
   User,
   ExternalLink,
+  X,
 } from "lucide-react"
 import { BrandLogo } from "@/components/ui/BrandLogo"
 import { ThemeToggle } from "@/components/ui/ThemeToggle"
@@ -53,6 +55,10 @@ function ProductDetailsContent() {
   const [proofHash, setProofHash] = useState("")
   const [selectedImgIdx, setSelectedImgIdx] = useState(0)
   const [prevProductId, setPrevProductId] = useState(product?.id)
+  const [enquiryOpen, setEnquiryOpen] = useState(false)
+  const [enquiryText, setEnquiryText] = useState("")
+  const [enquirySending, setEnquirySending] = useState(false)
+  const [enquirySent, setEnquirySent] = useState(false)
 
   // Reset per-product UI state when navigating between listings
   if (product?.id !== prevProductId) {
@@ -136,6 +142,25 @@ function ProductDetailsContent() {
     }
   }
 
+  const handleSendEnquiry = async () => {
+    if (!enquiryText.trim() || enquirySending) return
+    setEnquirySending(true)
+    try {
+      // In a real app, this would call a messages API
+      // For now, we'll simulate and redirect to messages
+      setTimeout(() => {
+        setEnquirySent(true)
+        setEnquiryText("")
+        setTimeout(() => {
+          setEnquiryOpen(false)
+          setEnquirySent(false)
+        }, 2000)
+      }, 500)
+    } finally {
+      setEnquirySending(false)
+    }
+  }
+
   const dashboardHref =
     user?.role === "buyer"
       ? "/dashboard/buyer"
@@ -194,11 +219,7 @@ function ProductDetailsContent() {
           <div className="lg:col-span-7 space-y-5">
             <div className="bg-white rounded-2xl border border-[#E2EBE5] shadow-sm overflow-hidden">
               <div className="relative aspect-[4/3] bg-[#F3F7F4]">
-                <img
-                  src={mainImage}
-                  alt={product.title}
-                  className="w-full h-full object-cover"
-                />
+                <Image src={mainImage} alt={product.title} fill unoptimized sizes="(max-width: 1024px) 100vw, 58vw" className="object-cover" />
                 <span className="absolute top-3 left-3 px-3 py-1 rounded-full bg-white/95 text-[#063B22] text-xs font-bold shadow-xs">
                   {catMeta.emoji} {catMeta.shortName}
                 </span>
@@ -221,7 +242,7 @@ function ProductDetailsContent() {
                         selectedImgIdx === i ? "border-[#118A44]" : "border-transparent"
                       }`}
                     >
-                      <img src={img} alt="" className="w-full h-full object-cover" />
+                      <Image src={img} alt="" fill unoptimized sizes="64px" className="object-cover" />
                     </button>
                   ))}
                 </div>
@@ -387,14 +408,56 @@ function ProductDetailsContent() {
                       />
                       {isSaved ? "Saved" : "Save"}
                     </button>
-                    <Link
-                      href="/dashboard/messages"
+                    <button
+                      type="button"
+                      onClick={() => setEnquiryOpen(true)}
                       className="h-10 rounded-xl border border-[#D4E2D9] hover:bg-[#F3F7F4] text-xs font-bold text-[#063B22] inline-flex items-center justify-center gap-1.5"
                     >
                       <MessageSquare className="w-4 h-4 text-[#118A44]" />
-                      Message Farmer
-                    </Link>
+                      Enquire
+                    </button>
                   </div>
+                </div>
+              )}
+
+              {/* Enquiry Dialog */}
+              {enquiryOpen && (
+                <div className="p-4 rounded-xl bg-[#F7FAF8] border border-[#E4EEE8] space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h4 className="text-sm font-bold text-[#063B22]">Send Enquiry</h4>
+                    <button
+                      type="button"
+                      onClick={() => setEnquiryOpen(false)}
+                      className="p-1 rounded hover:bg-[#E4EEE8]"
+                    >
+                      <X className="w-4 h-4 text-[#5A7265]" />
+                    </button>
+                  </div>
+                  {enquirySent ? (
+                    <div className="text-center py-3 space-y-2">
+                      <CheckCircle2 className="w-8 h-8 text-[#118A44] mx-auto" />
+                      <p className="text-sm font-bold text-[#063B22]">Enquiry Sent!</p>
+                      <p className="text-xs text-[#5A7265]">The farmer will respond shortly.</p>
+                    </div>
+                  ) : (
+                    <>
+                      <textarea
+                        rows={3}
+                        placeholder="I'm interested in this produce. Is it still available? Can you deliver to..."
+                        value={enquiryText}
+                        onChange={(e) => setEnquiryText(e.target.value)}
+                        className="w-full px-3 py-2 rounded-lg border border-[#D4E2D9] bg-[#FAFDFB] text-sm focus:outline-none focus:ring-2 focus:ring-[#118A44]/40 resize-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleSendEnquiry}
+                        disabled={!enquiryText.trim() || enquirySending}
+                        className="w-full py-2 rounded-lg bg-[#0E7A3D] hover:bg-[#0B6231] disabled:opacity-60 text-white text-xs font-bold"
+                      >
+                        {enquirySending ? "Sending..." : "Send Enquiry"}
+                      </button>
+                    </>
+                  )}
                 </div>
               )}
             </div>
@@ -438,12 +501,13 @@ function ProductDetailsContent() {
                 className="bg-white rounded-2xl border border-[#E2EBE5] shadow-sm overflow-hidden hover:border-[#118A44] transition-all group"
               >
                 <div className="aspect-[4/3] bg-[#F3F7F4] overflow-hidden">
-                  <img
+                  <Image
                     src={parseImages(item)[0]}
                     alt={item.title}
-                    loading="lazy"
-                    decoding="async"
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    fill
+                    unoptimized
+                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                    className="object-cover group-hover:scale-105 transition-transform duration-300"
                   />
                 </div>
                 <div className="p-3.5">

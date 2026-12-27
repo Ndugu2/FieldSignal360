@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import Image from "next/image"
 import Link from "next/link"
 import {
   Search,
@@ -184,11 +185,7 @@ export default function OrdersPage() {
                 >
                   <td className="py-3.5 px-4">
                     <div className="flex items-center gap-3">
-                      <img
-                        src={order.image}
-                        alt={order.item}
-                        className="w-11 h-11 rounded-xl object-cover shrink-0"
-                      />
+                      <Image src={order.image} alt={order.item} width={44} height={44} unoptimized className="w-11 h-11 rounded-xl object-cover shrink-0" />
                       <div>
                         <p className="font-bold text-[#063B22]">
                           {order.item} <span className="text-xs font-medium text-[#6B8476]">({order.id})</span>
@@ -253,11 +250,7 @@ export default function OrdersPage() {
           >
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-3">
-                <img
-                  src={selectedOrder.image}
-                  alt={selectedOrder.item}
-                  className="w-12 h-12 rounded-xl object-cover"
-                />
+                <Image src={selectedOrder.image} alt={selectedOrder.item} width={48} height={48} unoptimized className="w-12 h-12 rounded-xl object-cover" />
                 <div>
                   <h3 className="font-extrabold text-lg text-[#063B22]">
                     {selectedOrder.id}

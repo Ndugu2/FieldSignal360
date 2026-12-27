@@ -86,7 +86,14 @@ Open [http://localhost:3000](http://localhost:3000). Check runtime and database 
 python ai-service/app.py
 ```
 
-Serves `GET /health` and `GET /forecasts` on `http://localhost:8001`.
+Serves on `http://localhost:8001`:
+- `GET /health` — service + MongoDB `rs0` connection status
+- `GET /forecasts` — reads monthly prices from the sibling `../mongodb-replica-lab` replica set when live (logging runs to `forecast_runs`), or falls back automatically to `analytics/sample_market_prices.json`
+- `GET /telemetry` — returns plot soil moisture/weather documents from MongoDB `rs0` when connected
+
+To connect `ai-service` to the live MongoDB replica set, start `../mongodb-replica-lab` (`python -m scripts.deploy`), install `pymongo` in a `.venv`, and optionally set `MONGO_URI` in `.env.local`.
+
+`GET /api/health` on the Next.js server reports TCP reachability for **PostgreSQL**, **MongoDB**, and the **Python AI service** together.
 
 ## Demo Accounts
 

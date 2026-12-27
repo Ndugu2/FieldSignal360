@@ -1,5 +1,6 @@
 import { Card, CardContent, CardFooter } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
+import Image from "next/image"
 import { ShoppingCart } from "lucide-react"
 
 interface ProductCardProps {
@@ -12,15 +13,11 @@ interface ProductCardProps {
   category?: string
 }
 
-export default function ProductCard({ name, description, price, unit, origin, image, category }: ProductCardProps) {
+export default function ProductCard({ name, description, price, unit, origin, image }: ProductCardProps) {
   return (
     <Card className="overflow-hidden hover:shadow-lg transition-shadow">
       <div className="relative h-48 bg-gray-100">
-        <img
-          src={image}
-          alt={name}
-          className="w-full h-full object-cover"
-        />
+        <Image src={image} alt={name} fill unoptimized sizes="(max-width: 768px) 100vw, 33vw" className="object-cover" />
         <div className="absolute bottom-2 left-2 bg-green-600 text-white text-xs px-2 py-1 rounded">
           {origin}
         </div>

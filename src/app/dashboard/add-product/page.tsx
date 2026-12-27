@@ -1,8 +1,9 @@
 "use client"
 
-import { useState } from "react"
-import { useRouter } from "next/navigation"
-import { CloudUpload, X, CheckCircle2, Tag } from "lucide-react"
+import { useState, useEffect } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
+import { CloudUpload, X, CheckCircle2, Tag, Loader2 } from "lucide-react"
+import Image from "next/image"
 import { useAuth } from "@/contexts/AuthContext"
 import { useAppData } from "@/contexts/AppDataContext"
 import {
@@ -16,8 +17,16 @@ const UNIT_OPTIONS = ["kg", "bags", "crates", "bunches", "tonnes"]
 
 export default function AddProducePage() {
   const router = useRouter()
-  const { user, token } = useAuth()
+  const searchParams = useSearchParams()
+  const editId = searchParams.get("edit")
+  const { token } = useAuth()
   const { addListing } = useAppData()
+  const [isEditMode, setIsEditMode] = useState(false)
+  const [isLoading, setIsLoading] = useState(false)
+  const [isSaving, setIsSaving] = useState(false)
+  const [error, setError] = useState("")
+  const [success, setSuccess] = useState(false)
+
   const [formData, setFormData] = useState({
     category: CROP_CATEGORIES_META[0].name,
     cropName: CROP_CATEGORIES_META[0].crops[0],
@@ -31,11 +40,49 @@ export default function AddProducePage() {
     description: "",
   })
   const [images, setImages] = useState<string[]>([])
-  const [isLoading, setIsLoading] = useState(false)
-  const [error, setError] = useState("")
-  const [success, setSuccess] = useState(false)
 
   const activeCategory = getCategoryMeta(formData.category)
+
+  // Load existing listing for edit mode
+  useEffect(() => {
+    if (!editId || !token) return
+    const fetchListing = async () => {
+      setIsLoading(true)
+      try {
+        const res = await fetch(`/api/listings/${editId}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+        const data = await res.json()
+        if (data?.success && data.data) {
+          const listing = data.data
+          setIsEditMode(true)
+          setFormData({
+            category: listing.category || CROP_CATEGORIES_META[0].name,
+            cropName: listing.title,
+            quantity: String(listing.available_quantity),
+            unit: listing.unit,
+            price: String(listing.price_per_unit),
+            location: listing.district || "Jinja",
+            harvestDate: listing.harvest_date || new Date().toISOString().split("T")[0],
+            productForm: listing.product_form || "Fresh",
+            farmingMethod: listing.farming_method || "Conventional",
+            description: listing.description || "",
+          })
+          try {
+            const imgArr = listing.images ? JSON.parse(listing.images) : []
+            if (Array.isArray(imgArr)) setImages(imgArr)
+          } catch {
+            setImages([])
+          }
+        }
+      } catch {
+        setError("Failed to load listing for editing")
+      } finally {
+        setIsLoading(false)
+      }
+    }
+    fetchListing()
+  }, [editId, token])
 
   const handleCategoryChange = (nextCategoryName: string) => {
     const meta = getCategoryMeta(nextCategoryName)
@@ -47,12 +94,17 @@ export default function AddProducePage() {
   }
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files
-    if (!files) return
-    Array.from(files).forEach((file) => {
+    const files = Array.from(e.target.files ?? []).filter((file) => file.type.startsWith("image/"))
+    e.target.value = ""
+    if (files.length === 0) return
+
+    const remaining = Math.max(0, 5 - images.length)
+    files.slice(0, remaining).forEach((file) => {
       const reader = new FileReader()
-      reader.onloadend = () => {
-        setImages((prev) => [...prev, reader.result as string].slice(0, 5))
+      reader.onload = () => {
+        if (typeof reader.result === "string") {
+          setImages((current) => [...current, reader.result as string].slice(0, 5))
+        }
       }
       reader.readAsDataURL(file)
     })
@@ -68,11 +120,14 @@ export default function AddProducePage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError("")
-    setIsLoading(true)
+    setIsSaving(true)
 
     try {
-      const response = await fetch("/api/listings", {
-        method: "POST",
+      const endpoint = isEditMode && editId ? `/api/listings/${editId}` : "/api/listings"
+      const method = isEditMode && editId ? "PUT" : "POST"
+
+      const response = await fetch(endpoint, {
+        method,
         headers: {
           "Content-Type": "application/json",
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -97,7 +152,7 @@ export default function AddProducePage() {
 
       const result = await response.json()
       if (!result.success) {
-        throw new Error(result.error || "Failed to publish listing")
+        throw new Error(result.error || "Failed to save listing")
       }
 
       if (result.data) {
@@ -106,13 +161,21 @@ export default function AddProducePage() {
 
       setSuccess(true)
       setTimeout(() => {
-        router.push(`/marketplace?category=${activeCategory.id}`)
+        router.push(isEditMode ? "/dashboard/listings" : `/marketplace?category=${activeCategory.id}`)
       }, 1200)
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to publish listing")
+      setError(err instanceof Error ? err.message : "Failed to save listing")
     } finally {
-      setIsLoading(false)
+      setIsSaving(false)
     }
+  }
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <Loader2 className="w-8 h-8 text-[#118A44] animate-spin" />
+      </div>
+    )
   }
 
   return (
@@ -120,10 +183,12 @@ export default function AddProducePage() {
       <div className="bg-white rounded-2xl border border-[#E2EBE5] shadow-sm p-6 sm:p-8">
         <div className="mb-6">
           <h1 className="text-2xl sm:text-3xl font-extrabold text-[#063B22]">
-            List Your Produce
+            {isEditMode ? "Edit Produce Listing" : "List Your Produce"}
           </h1>
           <p className="text-sm text-[#5A7265] mt-1">
-            Select one of the 6 agricultural categories so buyers and processors can discover your crop easily.
+            {isEditMode
+              ? "Update your produce listing details, pricing, and availability."
+              : "Select one of the 6 agricultural categories so buyers and processors can discover your crop easily."}
           </p>
         </div>
 
@@ -342,10 +407,13 @@ export default function AddProducePage() {
             <div className="lg:col-span-4">
               <div className="rounded-2xl overflow-hidden border border-[#DCE8DF] shadow-sm bg-[#F3F7F4]">
                 <div className="relative aspect-[4/3] overflow-hidden">
-                  <img
+                  <Image
                     src={previewImage}
                     alt={formData.cropName || "Produce preview"}
-                    className="w-full h-full object-cover"
+                    fill
+                    unoptimized
+                    sizes="(max-width: 1024px) 100vw, 33vw"
+                    className="object-cover"
                   />
                   <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-white/95 text-[#063B22] text-[10px] font-bold shadow">
                     {activeCategory.shortName}
@@ -390,7 +458,7 @@ export default function AddProducePage() {
                     key={i}
                     className="relative w-20 h-20 rounded-xl overflow-hidden border border-[#DCE8DF]"
                   >
-                    <img src={img} alt={`Upload ${i + 1}`} className="w-full h-full object-cover" />
+                    <Image src={img} alt={`Upload ${i + 1}`} fill unoptimized sizes="80px" className="object-cover" />
                     <button
                       type="button"
                       onClick={() => removeImage(i)}
@@ -416,10 +484,10 @@ export default function AddProducePage() {
             </button>
             <button
               type="submit"
-              disabled={isLoading}
+              disabled={isSaving}
               className="w-full sm:w-auto px-7 py-2.5 rounded-xl bg-[#0E7A3D] hover:bg-[#0B6231] text-white text-sm font-semibold shadow-sm transition-colors disabled:opacity-60"
             >
-              {isLoading ? "Publishing..." : "Publish Listing"}
+              {isSaving ? "Saving..." : isEditMode ? "Update Listing" : "Publish Listing"}
             </button>
           </div>
         </form>

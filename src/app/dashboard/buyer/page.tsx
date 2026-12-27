@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import Image from "next/image"
 import Link from "next/link"
 import {
   Search,
@@ -118,9 +119,12 @@ export default function BuyerDashboard() {
                 href="/dashboard/orders"
                 className="flex items-center gap-3.5 p-3.5 rounded-xl bg-[#F7FAF8] border border-[#E8F0EB] hover:border-[#C7E0D0] transition-colors"
               >
-                <img
+                <Image
                   src={order.image}
                   alt={order.item}
+                  width={56}
+                  height={56}
+                  unoptimized
                   className="w-14 h-14 rounded-xl object-cover shrink-0"
                 />
                 <div className="flex-1 min-w-0">
@@ -146,10 +150,12 @@ export default function BuyerDashboard() {
 
         {/* Promo Growth Card */}
         <div className="lg:col-span-5 relative rounded-2xl overflow-hidden shadow-md border border-[#DCE8DF] min-h-[260px] flex flex-col justify-end">
-          <img
+          <Image
             src="/images/buyer-banner.jpg"
             alt="Growing crops under golden sunlight"
-            className="absolute inset-0 w-full h-full object-cover"
+            fill
+            sizes="(max-width: 1024px) 100vw, 42vw"
+            className="object-cover"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-[#063B22]/95 via-[#063B22]/55 to-transparent" />
           <div className="relative z-10 p-6 sm:p-7 text-white">

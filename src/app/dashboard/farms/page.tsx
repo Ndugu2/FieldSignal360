@@ -1,9 +1,15 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { Plus, MapPin, Ruler, CheckCircle2, Loader2, X } from "lucide-react"
+import { Plus, MapPin, Ruler, Loader2, X } from "lucide-react"
+import Image from "next/image"
 import { useAuth } from "@/contexts/AuthContext"
 import { UGANDA_DISTRICTS } from "@/lib/mock-data"
+
+interface Location {
+  id: number
+  district: string
+}
 
 interface Farm {
   id: number
@@ -16,7 +22,7 @@ interface Farm {
 }
 
 export default function FarmsPage() {
-  const { token, user } = useAuth()
+  const { token } = useAuth()
   const [farms, setFarms] = useState<Farm[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [modalOpen, setModalOpen] = useState(false)
@@ -64,7 +70,7 @@ export default function FarmsPage() {
       const locData = await locRes.json()
       let locationId = 0
       if (locData?.success && Array.isArray(locData.data)) {
-        const loc = locData.data.find((l: any) => l.district === formData.district)
+        const loc = (locData.data as Location[]).find((l) => l.district === formData.district)
         if (loc) locationId = loc.id
       }
 
@@ -166,7 +172,7 @@ export default function FarmsPage() {
                 </div>
                 {farm.image_url && (
                   <div className="w-20 h-20 rounded-xl bg-[#F2F6F3] overflow-hidden shrink-0">
-                    <img src={farm.image_url} alt={farm.name} className="w-full h-full object-cover" />
+                    <Image src={farm.image_url} alt={farm.name} fill unoptimized sizes="80px" className="object-cover" />
                   </div>
                 )}
               </div>

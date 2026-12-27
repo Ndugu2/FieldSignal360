@@ -1,5 +1,6 @@
 "use client"
 
+import Image from "next/image"
 import Link from "next/link"
 import {
   Wallet,
@@ -86,11 +87,7 @@ export default function MarketDashboardPage() {
               key={item.crop}
               className="flex items-center gap-3.5 p-3 rounded-xl bg-[#F7FAF8] border border-[#E8F0EB]"
             >
-              <img
-                src={item.image}
-                alt={item.crop}
-                className="w-12 h-12 rounded-xl object-cover shrink-0"
-              />
+              <Image src={item.image} alt={item.crop} width={48} height={48} className="w-12 h-12 rounded-xl object-cover shrink-0" />
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between gap-2 mb-1.5">
                   <span className="font-bold text-sm text-[#063B22]">{item.crop}</span>

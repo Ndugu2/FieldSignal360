@@ -1,5 +1,6 @@
 "use client"
 
+import Image from "next/image"
 import Link from "next/link"
 import {
   Plus,
@@ -151,11 +152,7 @@ export default function FarmerDashboard() {
                 href="/dashboard/orders"
                 className="flex items-center gap-3.5 p-3 rounded-xl bg-[#F7FAF8] border border-[#E8F0EB] hover:border-[#C7E0D0] transition-colors"
               >
-                <img
-                  src={order.image}
-                  alt={order.item}
-                  className="w-12 h-12 rounded-xl object-cover shrink-0"
-                />
+                <Image src={order.image} alt={order.item} width={48} height={48} unoptimized className="w-12 h-12 rounded-xl object-cover shrink-0" />
                 <div className="flex-1 min-w-0">
                   <p className="font-bold text-sm text-[#063B22] truncate">
                     {order.item} – {order.quantity}

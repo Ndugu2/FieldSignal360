@@ -19,6 +19,19 @@ function checkTcpPort(host: string, port: number, timeoutMs = 800): Promise<bool
   })
 }
 
+async function checkUrlPort(rawUrl: string, defaultPort: number): Promise<boolean> {
+  try {
+    // Handle comma-separated mongodb replica URIs by checking the first host
+    const normalized = rawUrl.includes(',')
+      ? rawUrl.replace(/^(mongodb(?:\+srv)?:\/\/(?:[^@]+@)?)([^,/]+).*$/, '$1$2')
+      : rawUrl
+    const parsed = new URL(normalized)
+    return await checkTcpPort(parsed.hostname, Number(parsed.port) || defaultPort)
+  } catch {
+    return false
+  }
+}
+
 export async function GET() {
   const dbUrl = process.env.DATABASE_URL || ''
   let dbEngine: 'postgresql' | 'mysql' | 'mock-fallback' = 'mock-fallback'
@@ -39,6 +52,14 @@ export async function GET() {
     }
   }
 
+  const mongoUri = process.env.MONGO_URI || ''
+  const mongoReachable = mongoUri
+    ? await checkUrlPort(mongoUri, 27017)
+    : await checkTcpPort('127.0.0.1', 27017, 400)
+
+  const aiServiceUrl = process.env.AI_SERVICE_URL || 'http://127.0.0.1:8001'
+  const aiServiceReachable = await checkUrlPort(aiServiceUrl, 8001)
+
   return NextResponse.json({
     status: 'ok',
     service: 'fieldsignal360',
@@ -49,6 +70,16 @@ export async function GET() {
       engine: dbEngine,
       reachable: dbReachable,
       mode: dbReachable ? 'tcp-reachable' : 'in-memory-fallback',
+    },
+    mongodb: {
+      configured: Boolean(mongoUri),
+      database: process.env.MONGO_DB || 'fieldsignal_nosql',
+      reachable: mongoReachable,
+      mode: mongoReachable ? 'tcp-reachable' : 'local-json-fallback',
+    },
+    aiService: {
+      url: aiServiceUrl,
+      reachable: aiServiceReachable,
     },
     ai: {
       geminiConfigured: Boolean(process.env.GOOGLE_AI_API_KEY),

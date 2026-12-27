@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import Image from "next/image"
 import Link from "next/link"
 import { Heart, MapPin, Star, ShoppingCart, Trash2 } from "lucide-react"
 import { getCropImage } from "@/lib/mock-data"
@@ -77,12 +78,13 @@ export default function SavedItemsPage() {
               className="bg-white rounded-2xl border border-[#E2EBE5] shadow-sm overflow-hidden flex flex-col group"
             >
               <div className="relative aspect-[4/3] bg-[#F3F7F4] overflow-hidden">
-                <img
+                <Image
                   src={parseImage(product)}
                   alt={product.title}
-                  loading="lazy"
-                  decoding="async"
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  fill
+                  unoptimized
+                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                  className="object-cover group-hover:scale-105 transition-transform duration-300"
                 />
                 <button
                   type="button"

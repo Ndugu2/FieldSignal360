@@ -43,6 +43,7 @@ const farmerNavItems: NavItem[] = [
   { name: "My Farms", href: "/dashboard/farms", icon: Map },
   { name: "My Crops", href: "/dashboard/crops", icon: Wheat },
   { name: "My Produce", href: "/dashboard/add-product", icon: Package },
+  { name: "My Listings", href: "/dashboard/listings", icon: Store },
   { name: "Profile", href: "/dashboard/profile", icon: User },
   { name: "Orders", href: "/dashboard/orders", icon: ShoppingBag },
   { name: "Messages", href: "/dashboard/messages", icon: MessageSquare, badge: 3 },

@@ -16,7 +16,15 @@ import {
   getCropImage,
   UGANDA_DISTRICTS,
 } from "@/lib/mock-data"
+import Image from "next/image"
 import { useAuth } from "@/contexts/AuthContext"
+
+interface CropApiRecord {
+  id: number
+  name: string
+  category?: string
+  image_url?: string
+}
 
 interface CropRecord {
   id: number
@@ -70,17 +78,16 @@ export default function CropsPage() {
         const headers: Record<string, string> = { "Content-Type": "application/json" }
         if (token) headers["Authorization"] = `Bearer ${token}`
 
-        const [cropsRes, farmCropsRes] = await Promise.all([
+        const [cropsRes] = await Promise.all([
           fetch("/api/crops", { headers }),
-          fetch("/api/farm-crops", { headers }),
         ])
 
         const cropsData = await cropsRes.json()
-        const farmCropsData = await farmCropsRes.json()
+
 
         if (cropsData?.success && Array.isArray(cropsData.data)) {
           // Transform crops to our CropRecord format
-          const mapped = cropsData.data.map((c: any) => ({
+          const mapped = (cropsData.data as CropApiRecord[]).map((c) => ({
             id: c.id,
             name: c.name,
             category: c.category || "Cereals and grains",
@@ -268,11 +275,7 @@ export default function CropsPage() {
               className="bg-white rounded-2xl border border-[#E2EBE5] shadow-sm overflow-hidden flex flex-col sm:flex-row"
             >
               <div className="sm:w-44 h-44 sm:h-auto shrink-0 bg-[#F2F6F3]">
-                <img
-                  src={crop.image}
-                  alt={crop.name}
-                  className="w-full h-full object-cover"
-                />
+                <Image src={crop.image} alt={crop.name} fill unoptimized sizes="(max-width: 640px) 100vw, 176px" className="object-cover" />
               </div>
               <div className="p-5 flex-1 flex flex-col justify-between space-y-3">
                 <div>

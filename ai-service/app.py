@@ -1,9 +1,13 @@
 """
 FieldSignal 360 — Decoupled Python AI Service (stdlib HTTP server).
 
-Provides lightweight local endpoints for health checks and market price
-forecasts without requiring heavy third-party packages to get started.
-Can be upgraded cleanly to FastAPI / Google AI / OpenAI when ready.
+Integrates with:
+  - analytics/price_forecast.py for Eastern Uganda UGX crop forecasts
+  - mongodb-replica-lab (optional) via mongo_bridge.py for live market price
+    history, farm telemetry, and forecast run audit logging
+
+Falls back gracefully to analytics/sample_market_prices.json when PyMongo is
+not installed or the MongoDB replica set is offline.
 
 Run:
     python ai-service/app.py
@@ -14,11 +18,20 @@ import json
 import os
 from pathlib import Path
 import sys
+from urllib.parse import urlparse
 
-ROOT_DIR = Path(__file__).resolve().parent.parent
+AI_SERVICE_DIR = Path(__file__).resolve().parent
+ROOT_DIR = AI_SERVICE_DIR.parent
 ANALYTICS_DIR = ROOT_DIR / "analytics"
 sys.path.insert(0, str(ANALYTICS_DIR))
+sys.path.insert(0, str(AI_SERVICE_DIR))
 
+from mongo_bridge import (  # noqa: E402
+    get_mongo_status,
+    load_farm_telemetry,
+    load_market_price_history,
+    persist_forecast_run,
+)
 from price_forecast import compute_forecasts  # noqa: E402
 
 
@@ -32,23 +45,58 @@ class AIServiceHandler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self) -> None:  # noqa: N802
-        if self.path == "/health":
-            self._send_json(200, {"status": "ok", "service": "fieldsignal360-ai-service"})
+        route = urlparse(self.path).path
+
+        if route == "/health":
+            self._send_json(
+                200,
+                {
+                    "status": "ok",
+                    "service": "fieldsignal360-ai-service",
+                    "mongodb": get_mongo_status(),
+                },
+            )
             return
 
-        if self.path == "/forecasts":
+        if route == "/forecasts":
             sample_path = ANALYTICS_DIR / "sample_market_prices.json"
-            rows = json.loads(sample_path.read_text(encoding="utf-8"))
-            self._send_json(200, {"success": True, "forecasts": compute_forecasts(rows)})
+            rows, source = load_market_price_history(sample_path)
+            forecasts = compute_forecasts(rows)
+            run_id = persist_forecast_run(forecasts, source) if source == "mongodb-rs0" else None
+            self._send_json(
+                200,
+                {
+                    "success": True,
+                    "source": source,
+                    "audit_run_id": run_id,
+                    "forecasts": forecasts,
+                },
+            )
             return
 
-        self._send_json(404, {"error": "Not found", "endpoints": ["/health", "/forecasts"]})
+        if route == "/telemetry":
+            telemetry, source = load_farm_telemetry()
+            self._send_json(
+                200,
+                {
+                    "success": True,
+                    "source": source,
+                    "telemetry": telemetry,
+                },
+            )
+            return
+
+        self._send_json(
+            404,
+            {"error": "Not found", "endpoints": ["/health", "/forecasts", "/telemetry"]},
+        )
 
 
 def main() -> None:
+    host = os.environ.get("AI_SERVICE_HOST", "127.0.0.1")
     port = int(os.environ.get("AI_SERVICE_PORT", "8001"))
-    server = HTTPServer(("0.0.0.0", port), AIServiceHandler)
-    print(f"FieldSignal 360 AI service listening on http://localhost:{port}")
+    server = HTTPServer((host, port), AIServiceHandler)
+    print(f"FieldSignal 360 AI service listening on http://{host}:{port}")
     server.serve_forever()
 
 
