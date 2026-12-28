@@ -23,16 +23,16 @@ from urllib.parse import urlparse
 AI_SERVICE_DIR = Path(__file__).resolve().parent
 ROOT_DIR = AI_SERVICE_DIR.parent
 ANALYTICS_DIR = ROOT_DIR / "analytics"
-sys.path.insert(0, str(ANALYTICS_DIR))
+sys.path.insert(0, str(ROOT_DIR))
 sys.path.insert(0, str(AI_SERVICE_DIR))
 
+from analytics.price_forecast import compute_forecasts  # noqa: E402
 from mongo_bridge import (  # noqa: E402
     get_mongo_status,
     load_farm_telemetry,
     load_market_price_history,
     persist_forecast_run,
 )
-from price_forecast import compute_forecasts  # noqa: E402
 
 
 class AIServiceHandler(BaseHTTPRequestHandler):
