@@ -1,7 +1,36 @@
 import { NextResponse } from 'next/server'
 import { MARKETPLACE_PRODUCTS, CROP_CATEGORIES_META } from '@/lib/mock-data'
 
-function buildMarketContext(): string {
+interface Forecast {
+  crop: string
+  category: string
+  hub: string
+  latest_month: string
+  latest_price_ugx: number
+  moving_avg_3m_ugx: number
+  next_month_forecast_ugx: number
+  mom_change_pct: number
+  demand_signal: string
+}
+
+async function fetchForecasts(): Promise<Forecast[]> {
+  const baseUrl = (process.env.AI_SERVICE_URL || 'http://127.0.0.1:8001').replace(/\/$/, '')
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 1200)
+  try {
+    const res = await fetch(`${baseUrl}/forecasts`, { signal: controller.signal })
+    if (!res.ok) throw new Error(`Forecast service returned ${res.status}`)
+    const json = await res.json()
+    return Array.isArray(json?.forecasts) ? json.forecasts : []
+  } catch (error) {
+    console.warn('[assistant] Forecast service unavailable; using local catalog fallback.', error)
+    return []
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+function buildMarketContext(forecasts: Forecast[]): string {
   const listingsSummary = MARKETPLACE_PRODUCTS.map(
     (p) =>
       `- ${p.title} (${p.category}): UGX ${p.price_per_unit.toLocaleString()}/${p.unit}, ` +
@@ -12,6 +41,14 @@ function buildMarketContext(): string {
   const categoriesSummary = CROP_CATEGORIES_META.map(
     (c) => `- ${c.name} (${c.priority}): ${c.crops.join(', ')} — ${c.marketSegment}`
   ).join('\n')
+  const forecastSummary = forecasts.length > 0
+    ? forecasts.map((f) =>
+        `- ${f.crop} (${f.hub}): latest UGX ${f.latest_price_ugx.toLocaleString()}/kg, ` +
+        `3-month average UGX ${f.moving_avg_3m_ugx.toLocaleString()}, ` +
+        `next-month forecast UGX ${f.next_month_forecast_ugx.toLocaleString()}, ` +
+        `${f.mom_change_pct}% month-on-month, demand ${f.demand_signal}`
+      ).join('\n')
+    : '- Forecast service unavailable; use grounded catalog values only.'
 
   return `You are FieldSignal 360 AI Agricultural Assistant for Eastern Uganda.
 Give concise, practical advice grounded in this live catalog:
@@ -22,11 +59,51 @@ ${categoriesSummary}
 Active Listings:
 ${listingsSummary}
 
+UGX Forecast Signals:
+${forecastSummary}
+
 Keep answers practical, under 120 words, and always mention UGX prices or Eastern Uganda hubs where relevant.`
 }
 
-function buildLocalFallback(query: string): { content: string; insights: string[] } {
+function buildLocalFallback(
+  query: string,
+  forecasts: Forecast[]
+): { content: string; insights: string[] } {
   const q = query.toLowerCase()
+  const forecast = forecasts.find((item) => q.includes(item.crop.toLowerCase()))
+  if (forecast) {
+    const direction = forecast.next_month_forecast_ugx >= forecast.latest_price_ugx
+      ? 'up'
+      : 'down'
+    return {
+      content:
+        `${forecast.crop} in ${forecast.hub} is latest at UGX ${forecast.latest_price_ugx.toLocaleString()}/kg. ` +
+        `The 3-month moving average is UGX ${forecast.moving_avg_3m_ugx.toLocaleString()}, with a next-month ` +
+        `forecast of UGX ${forecast.next_month_forecast_ugx.toLocaleString()}/kg (${direction}) and ` +
+        `${forecast.demand_signal.toLowerCase()} demand.`,
+      insights: [
+        `${forecast.crop}: ${forecast.mom_change_pct}% month-on-month`,
+        `Forecast hub: ${forecast.hub} • Latest month: ${forecast.latest_month}`,
+      ],
+    }
+  }
+
+  if (q.includes('forecast') || q.includes('next month') || q.includes('price outlook')) {
+    const top = [...forecasts]
+      .sort((a, b) => b.next_month_forecast_ugx - a.next_month_forecast_ugx)
+      .slice(0, 3)
+    if (top.length > 0) {
+      return {
+        content:
+          `Next-month UGX outlook: ${top.map((item) =>
+            `${item.crop} ${item.next_month_forecast_ugx.toLocaleString()}/kg (${item.demand_signal.toLowerCase()} demand)`
+          ).join('; ')}.`,
+        insights: top.map((item) =>
+          `${item.crop} (${item.hub}): latest UGX ${item.latest_price_ugx.toLocaleString()} → forecast UGX ${item.next_month_forecast_ugx.toLocaleString()}`
+        ),
+      }
+    }
+  }
 
   if (q.includes('coffee')) {
     return {
@@ -116,7 +193,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, error: 'Query is required' }, { status: 400 })
     }
 
-    const systemPrompt = buildMarketContext()
+    const forecasts = await fetchForecasts()
+    const systemPrompt = buildMarketContext(forecasts)
     const geminiKey = process.env.GOOGLE_AI_API_KEY
     const openaiKey = process.env.OPENAI_API_KEY
 
@@ -189,7 +267,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       success: true,
       provider: 'Local Market Data',
-      data: buildLocalFallback(query),
+      data: buildLocalFallback(query, forecasts),
     })
   } catch {
     return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 })
