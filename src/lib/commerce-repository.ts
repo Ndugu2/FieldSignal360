@@ -381,7 +381,11 @@ export async function createPayment(input: {
   )
   if (pgRes && pgRes.rows[0]) {
     if (status === 'completed') {
-      await updateOrderStatus(input.order_id, 'confirmed')
+      await pgQuery(
+        `UPDATE orders SET status = 'confirmed', updated_at = NOW()
+         WHERE id = $1 AND status = 'pending'`,
+        [input.order_id]
+      )
     }
     const r = pgRes.rows[0]
     return {
@@ -404,7 +408,7 @@ export async function createPayment(input: {
   const db = getMemoryDb()
   const ts = nowIso()
   const order = db.orders.find((o) => o.id === input.order_id)
-  if (order && status === 'completed') {
+  if (order && status === 'completed' && order.status === 'pending') {
     order.status = 'confirmed'
     order.updated_at = ts
   }
@@ -422,6 +426,67 @@ export async function createPayment(input: {
     updated_at: ts,
   }
   db.payments.unshift(payment)
+  return { source: 'memory-fallback', data: { ...payment } }
+}
+
+export async function updatePaymentStatus(
+  reference: string,
+  status: PaymentStatus
+): Promise<RepoResult<Payment | null>> {
+  const normalized = reference.trim()
+  const paidAt = status === 'completed' ? nowIso() : null
+  const pgRes = await pgQuery<Record<string, unknown>>(
+    `UPDATE payments p
+     SET payment_status = $2::varchar,
+         payment_date = CASE WHEN $2::varchar = 'completed' THEN COALESCE(p.payment_date, NOW()) ELSE p.payment_date END,
+         updated_at = NOW()
+     FROM orders o
+     WHERE p.order_id = o.id
+       AND (p.transaction_id = $1 OR o.order_number = $1)
+     RETURNING p.*`,
+    [normalized, status]
+  )
+  if (pgRes) {
+    const r = pgRes.rows[0]
+    if (!r) return { source: 'postgresql', data: null }
+    if (status === 'completed') {
+      await pgQuery(
+        `UPDATE orders SET status = 'confirmed', updated_at = NOW()
+         WHERE id = $1 AND status = 'pending'`,
+        [Number(r.order_id)]
+      )
+    } else if (status === 'refunded') {
+      await updateOrderStatus(Number(r.order_id), 'refunded')
+    }
+    return {
+      source: 'postgresql',
+      data: {
+        id: Number(r.id),
+        order_id: Number(r.order_id),
+        amount: toNum(r.amount),
+        currency: String(r.currency || 'UGX'),
+        payment_method: String(r.payment_method),
+        payment_status: r.payment_status as PaymentStatus,
+        transaction_id: r.transaction_id ? String(r.transaction_id) : undefined,
+        payment_date: r.payment_date ? toIso(r.payment_date) : undefined,
+        created_at: toIso(r.created_at),
+        updated_at: toIso(r.updated_at),
+      },
+    }
+  }
+
+  const db = getMemoryDb()
+  const payment = db.payments.find((row) =>
+    row.transaction_id === normalized ||
+    db.orders.find((order) => order.id === row.order_id)?.order_number === normalized
+  )
+  if (!payment) return { source: 'memory-fallback', data: null }
+  payment.payment_status = status
+  payment.updated_at = nowIso()
+  if (status === 'completed') payment.payment_date = paidAt || undefined
+  const order = db.orders.find((row) => row.id === payment.order_id)
+  if (order && status === 'completed' && order.status === 'pending') order.status = 'confirmed'
+  if (order && status === 'refunded') order.status = 'refunded'
   return { source: 'memory-fallback', data: { ...payment } }
 }
 
