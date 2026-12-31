@@ -3,15 +3,20 @@
 import Link from "next/link"
 import { useState } from "react"
 import { usePathname } from "next/navigation"
-import { Menu, X, LogOut, LayoutDashboard } from "lucide-react"
+import { Menu, X, LogOut, LayoutDashboard, ShoppingCart } from "lucide-react"
 import { useAuth } from "@/contexts/AuthContext"
+import { useCart } from "@/contexts/CartContext"
 import { BrandLogo } from "@/components/ui/BrandLogo"
 import { ThemeToggle } from "@/components/ui/ThemeToggle"
 
 export default function Navbar() {
   const pathname = usePathname()
   const { user, isAuthenticated, logout } = useAuth()
+  const { itemCount, openCart } = useCart()
   const [mobileOpen, setMobileOpen] = useState(false)
+
+  // Only show cart icon on marketplace-related pages
+  const showCart = pathname?.startsWith("/marketplace") || pathname === "/"
 
   const dashboardHref =
     user?.role === "buyer"
@@ -25,8 +30,8 @@ export default function Navbar() {
   const links = [
     { label: "Home", href: "/" },
     { label: "Marketplace", href: "/marketplace" },
-    { label: "About", href: "/#impact" },
-    { label: "Contact", href: "/#contact" },
+    { label: "About", href: "/about" },
+    { label: "Contact", href: "/contact" },
   ]
 
   return (
@@ -62,6 +67,21 @@ export default function Navbar() {
 
           <div className="hidden md:flex items-center gap-3">
             <ThemeToggle />
+            {showCart && (
+              <button
+                type="button"
+                onClick={openCart}
+                aria-label={`Open cart${itemCount > 0 ? `, ${itemCount} items` : ""}`}
+                className="relative p-2 rounded-lg text-[#2B4337] hover:bg-[#F3F7F4] transition-colors"
+              >
+                <ShoppingCart className="w-5 h-5" />
+                {itemCount > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 w-4.5 h-4.5 min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-[#0E7A3D] text-white text-[10px] font-bold leading-none px-1">
+                    {itemCount > 99 ? "99+" : itemCount}
+                  </span>
+                )}
+              </button>
+            )}
             {isAuthenticated ? (
               <>
                 <Link
@@ -99,6 +119,21 @@ export default function Navbar() {
 
           <div className="flex items-center gap-2 md:hidden">
             <ThemeToggle />
+            {showCart && (
+              <button
+                type="button"
+                onClick={openCart}
+                aria-label={`Open cart${itemCount > 0 ? `, ${itemCount} items` : ""}`}
+                className="relative p-2 rounded-lg text-[#0B2E1E] hover:bg-[#F3F7F4]"
+              >
+                <ShoppingCart className="w-5 h-5" />
+                {itemCount > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-[#0E7A3D] text-white text-[10px] font-bold leading-none px-1">
+                    {itemCount > 99 ? "99+" : itemCount}
+                  </span>
+                )}
+              </button>
+            )}
             <button
               onClick={() => setMobileOpen(!mobileOpen)}
               className="p-2 rounded-lg text-[#0B2E1E] hover:bg-[#F3F7F4]"

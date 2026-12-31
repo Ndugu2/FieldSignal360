@@ -39,6 +39,7 @@ interface AppDataContextType {
     product: ProduceListing
     quantity: number
     buyerName?: string
+    shippingAddress?: string
   }) => Promise<LiveOrder>
   updateOrderStatus: (id: string, status: LiveOrderStatus) => void
   toggleSaved: (productId: number) => void
@@ -194,10 +195,12 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     product,
     quantity,
     buyerName = 'Mary Wanyama',
+    shippingAddress,
   }: {
     product: ProduceListing
     quantity: number
     buyerName?: string
+    shippingAddress?: string
   }): Promise<LiveOrder> => {
     const qty = Math.max(1, quantity)
     const total = qty * product.price_per_unit
@@ -218,7 +221,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
           buyer_profile_id: 2,
           items: [{ produce_listing_id: product.id, quantity: qty, price_per_unit: product.price_per_unit }],
           total_amount: total,
-          shipping_address: `${buyerName}, ${product.district || 'Kampala'}, Uganda`,
+          shipping_address: shippingAddress || `${buyerName}, ${product.district || 'Kampala'}, Uganda`,
           notes: `${product.title} (${qty} ${product.unit}) ordered via Marketplace.`,
         }),
       })

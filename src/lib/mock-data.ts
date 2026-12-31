@@ -61,7 +61,7 @@ export const CROP_CATEGORIES_META: CropCategoryMeta[] = [
     crops: ['Oranges', 'Mangoes', 'Avocado', 'Watermelon', 'Passion fruits', 'Pineapple', 'Bananas'],
     marketSegment: 'Retail markets, supermarkets, juice producers and wholesalers',
     easternHubs: ['Mbale', 'Soroti', 'Jinja', 'Sironko'],
-    image: '/images/marketplace-banner.jpg',
+    image: '/images/fruits.jpg',
     accent: 'bg-lime-100 text-lime-800',
   },
   {
@@ -148,6 +148,9 @@ export function getCropImage(name: string): string {
   }
   if (n.includes('cassava') || n.includes('potato') || n.includes('yam')) {
     return '/images/cassava.jpg'
+  }
+  if (n.includes('banana') || n.includes('matooke') || n.includes('orange') || n.includes('mango') || n.includes('pineapple') || n.includes('passion') || n.includes('avocado') || n.includes('fruit')) {
+    return '/images/fruits.jpg'
   }
   if (n.includes('coffee') || n.includes('sugarcane') || n.includes('cotton') || n.includes('tea') || n.includes('tobacco')) {
     return '/images/auth-farm-hills.jpg'
@@ -375,7 +378,7 @@ export const MARKETPLACE_PRODUCTS: ProduceListing[] = [
     product_form: 'Fresh',
     rating: 4.7,
     reviews_count: 19,
-    images: JSON.stringify(['/images/marketplace-banner.jpg']),
+    images: JSON.stringify(['/images/fruits.jpg']),
     is_active: true,
     views_count: 145,
     created_at: '2026-12-21T08:00:00.000Z',
@@ -459,7 +462,7 @@ export const MARKETPLACE_PRODUCTS: ProduceListing[] = [
     product_form: 'Fresh',
     rating: 4.6,
     reviews_count: 16,
-    images: JSON.stringify(['/images/marketplace-banner.jpg']),
+    images: JSON.stringify(['/images/fruits.jpg']),
     is_active: true,
     views_count: 129,
     created_at: '2026-12-22T08:00:00.000Z',

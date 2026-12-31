@@ -5,6 +5,7 @@ import type { ApiResponse, UserRole } from '@/types'
 export type Permission =
   | 'users:read:self'
   | 'users:read:any'
+  | 'users:create'
   | 'farmers:read'
   | 'farmers:write:own'
   | 'farmers:write:any'
@@ -32,6 +33,21 @@ export type Permission =
   | 'listings:delete:own'
   | 'listings:delete:any'
   | 'listings:verify'
+  | 'orders:read:own'
+  | 'orders:read:any'
+  | 'orders:create'
+  | 'orders:update:own'
+  | 'orders:update:any'
+  | 'payments:read:own'
+  | 'payments:read:any'
+  | 'payments:create'
+  | 'market_prices:read'
+  | 'market_prices:create'
+  | 'saved_items:manage:own'
+  | 'ngo_programs:read'
+  | 'ngo_programs:write'
+  | 'notifications:manage:own'
+  | 'messages:use'
 
 export const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
   farmer: [
@@ -50,6 +66,14 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
     'listings:create',
     'listings:update:own',
     'listings:delete:own',
+    'orders:read:own',
+    'orders:update:own',
+    'payments:read:own',
+    'market_prices:read',
+    'saved_items:manage:own',
+    'ngo_programs:read',
+    'notifications:manage:own',
+    'messages:use',
   ],
   buyer: [
     'users:read:self',
@@ -61,6 +85,16 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
     'crops:read',
     'locations:read',
     'listings:read',
+    'orders:read:own',
+    'orders:create',
+    'orders:update:own',
+    'payments:read:own',
+    'payments:create',
+    'market_prices:read',
+    'saved_items:manage:own',
+    'ngo_programs:read',
+    'notifications:manage:own',
+    'messages:use',
   ],
   ngo: [
     'users:read:self',
@@ -74,10 +108,19 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
     'farm_crops:read',
     'locations:read',
     'listings:read',
+    'orders:read:any',
+    'market_prices:read',
+    'market_prices:create',
+    'saved_items:manage:own',
+    'ngo_programs:read',
+    'ngo_programs:write',
+    'notifications:manage:own',
+    'messages:use',
   ],
   admin: [
     'users:read:self',
     'users:read:any',
+    'users:create',
     'farmers:read',
     'farmers:write:own',
     'farmers:write:any',
@@ -105,6 +148,21 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
     'listings:delete:own',
     'listings:delete:any',
     'listings:verify',
+    'orders:read:own',
+    'orders:read:any',
+    'orders:create',
+    'orders:update:own',
+    'orders:update:any',
+    'payments:read:own',
+    'payments:read:any',
+    'payments:create',
+    'market_prices:read',
+    'market_prices:create',
+    'saved_items:manage:own',
+    'ngo_programs:read',
+    'ngo_programs:write',
+    'notifications:manage:own',
+    'messages:use',
   ],
 }
 

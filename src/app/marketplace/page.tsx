@@ -547,15 +547,15 @@ function MarketplaceContent() {
           </div>
 
           {/* Emoji Category Chips */}
-          <div className="flex items-center gap-2.5 overflow-x-auto pb-1">
+          <div className="sticky top-[68px] z-20 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 py-2 flex items-center gap-2.5 overflow-x-auto bg-[#F2F6F3]/95 backdrop-blur border-y border-[#E2EBE5]/70">
             <button
               type="button"
               aria-pressed={activeCategory === "All produce"}
               onClick={() => setActiveCategory("All produce")}
-              className={`shrink-0 px-4 py-2.5 rounded-2xl border text-sm font-bold transition-all ${
+              className={`shrink-0 px-4 py-2.5 rounded-xl border text-sm font-bold transition-all ${
                 activeCategory === "All produce"
-                  ? "bg-[#0E7A3D] border-[#0E7A3D] text-white shadow-sm"
-                  : "bg-white border-[#E2EBE5] text-[#063B22] hover:border-[#118A44]"
+                  ? "bg-[#063B22] border-[#063B22] text-white shadow-md ring-2 ring-[#118A44]/25 ring-offset-1"
+                  : "bg-white border-[#E2EBE5] text-[#063B22] hover:border-[#118A44] hover:bg-[#E6F5EC]"
               }`}
             >
               All produce
@@ -568,10 +568,10 @@ function MarketplaceContent() {
                   type="button"
                   aria-pressed={isActive}
                   onClick={() => setActiveCategory(isActive ? "All produce" : cat.name)}
-                  className={`shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl border text-sm font-bold transition-all ${
+                  className={`shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-bold transition-all ${
                     isActive
-                      ? "bg-[#0E7A3D] border-[#0E7A3D] text-white shadow-sm"
-                      : "bg-white border-[#E2EBE5] text-[#063B22] hover:border-[#118A44]"
+                      ? "bg-[#063B22] border-[#063B22] text-white shadow-md ring-2 ring-[#118A44]/25 ring-offset-1"
+                      : "bg-white border-[#E2EBE5] text-[#063B22] hover:border-[#118A44] hover:bg-[#E6F5EC]"
                   }`}
                 >
                   <span className="text-base leading-none">{cat.emoji}</span>
@@ -580,6 +580,130 @@ function MarketplaceContent() {
               )
             })}
           </div>
+
+          {(activeCategory !== "All produce" ||
+            searchQuery.trim() ||
+            selectedDistricts.length > 0 ||
+            minPrice ||
+            maxPrice ||
+            minQty !== "0" ||
+            harvestWindow !== "any" ||
+            methodFilter !== "all" ||
+            formFilter !== "all" ||
+            supplierFilter !== "All suppliers") && (
+            <div className="flex items-center gap-2 overflow-x-auto pb-1" aria-label="Active marketplace filters">
+              {activeCategory !== "All produce" && (
+                <button
+                  type="button"
+                  onClick={() => setActiveCategory("All produce")}
+                  className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#063B22] text-white text-xs font-bold"
+                  aria-label={`Remove ${activeCategory} category filter`}
+                >
+                  {activeCategoryMeta?.emoji} {activeCategory}
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+              {searchQuery.trim() && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#E6F5EC] text-[#063B22] text-xs font-bold"
+                  aria-label="Clear search"
+                >
+                  Search: {searchQuery.trim()}
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+              {selectedDistricts.map((district) => (
+                <button
+                  key={district}
+                  type="button"
+                  onClick={() => toggleDistrict(district)}
+                  className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#E6F5EC] text-[#063B22] text-xs font-bold"
+                  aria-label={`Remove ${district} district filter`}
+                >
+                  {district}
+                  <X className="w-3 h-3" />
+                </button>
+              ))}
+              {(minPrice || maxPrice) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMinPrice("")
+                    setMaxPrice("")
+                  }}
+                  className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#E6F5EC] text-[#063B22] text-xs font-bold"
+                  aria-label="Clear price filter"
+                >
+                  UGX {minPrice || "0"}–{maxPrice || "Any"}
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+              {minQty !== "0" && (
+                <button
+                  type="button"
+                  onClick={() => setMinQty("0")}
+                  className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#E6F5EC] text-[#063B22] text-xs font-bold"
+                  aria-label="Clear quantity filter"
+                >
+                  {Number(minQty).toLocaleString()}+ units
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+              {harvestWindow !== "any" && (
+                <button
+                  type="button"
+                  onClick={() => setHarvestWindow("any")}
+                  className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#E6F5EC] text-[#063B22] text-xs font-bold"
+                  aria-label="Clear harvest date filter"
+                >
+                  Last {harvestWindow} days
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+              {methodFilter !== "all" && (
+                <button
+                  type="button"
+                  onClick={() => setMethodFilter("all")}
+                  className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#E6F5EC] text-[#063B22] text-xs font-bold"
+                  aria-label="Clear farming method filter"
+                >
+                  {methodFilter}
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+              {formFilter !== "all" && (
+                <button
+                  type="button"
+                  onClick={() => setFormFilter("all")}
+                  className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#E6F5EC] text-[#063B22] text-xs font-bold"
+                  aria-label="Clear produce form filter"
+                >
+                  {formFilter}
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+              {supplierFilter !== "All suppliers" && (
+                <button
+                  type="button"
+                  onClick={() => setSupplierFilter("All suppliers")}
+                  className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#E6F5EC] text-[#063B22] text-xs font-bold"
+                  aria-label="Clear supplier filter"
+                >
+                  {supplierFilter}
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="shrink-0 px-3 py-1.5 rounded-full border border-[#D4E2D9] bg-white text-[#375245] text-xs font-bold hover:bg-[#F3F7F4]"
+              >
+                Clear all
+              </button>
+            </div>
+          )}
         </section>
 
         {/* Grid + Filter Sidebar */}

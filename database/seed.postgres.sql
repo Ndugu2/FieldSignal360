@@ -2,10 +2,10 @@
 -- Demo password for all accounts below: password123
 
 INSERT INTO users (email, password_hash, first_name, last_name, phone, role, organization, is_verified) VALUES
-('farmer@example.com', '$2b$10$CiVUlm8BbXqGbClHr67bpOO3V/CbOZjFJcfqVIv/kKZo0OmpL3jxu', 'John', 'Okello', '+256 772 123 456', 'farmer', 'Okello Mixed Farm', TRUE),
-('buyer@example.com',  '$2b$10$CiVUlm8BbXqGbClHr67bpOO3V/CbOZjFJcfqVIv/kKZo0OmpL3jxu', 'Mary', 'Wanyama', '+256 701 765 432', 'buyer', 'Wanyama Wholesale', TRUE),
-('ngo@example.com',    '$2b$10$CiVUlm8BbXqGbClHr67bpOO3V/CbOZjFJcfqVIv/kKZo0OmpL3jxu', 'Grace', 'Nabirye', '+256 752 345 678', 'ngo', 'AgriGrow Uganda Foundation', TRUE),
-('admin@example.com',  '$2b$10$CiVUlm8BbXqGbClHr67bpOO3V/CbOZjFJcfqVIv/kKZo0OmpL3jxu', 'David', 'Mugisha', '+256 782 998 112', 'admin', 'FieldSignal 360 Operations', TRUE)
+('farmer@example.com', '$2b$10$UGUS7JLYA6FwKmJFBddUhOmg2sEelAdR102xHC6o.4fDFV5JJeIQ6', 'John', 'Okello', '+256 772 123 456', 'farmer', 'Okello Mixed Farm', TRUE),
+('buyer@example.com',  '$2b$10$UGUS7JLYA6FwKmJFBddUhOmg2sEelAdR102xHC6o.4fDFV5JJeIQ6', 'Mary', 'Wanyama', '+256 701 765 432', 'buyer', 'Wanyama Wholesale', TRUE),
+('ngo@example.com',    '$2b$10$UGUS7JLYA6FwKmJFBddUhOmg2sEelAdR102xHC6o.4fDFV5JJeIQ6', 'Grace', 'Nabirye', '+256 752 345 678', 'ngo', 'AgriGrow Uganda Foundation', TRUE),
+('admin@example.com',  '$2b$10$UGUS7JLYA6FwKmJFBddUhOmg2sEelAdR102xHC6o.4fDFV5JJeIQ6', 'David', 'Mugisha', '+256 782 998 112', 'admin', 'FieldSignal 360 Operations', TRUE)
 ON CONFLICT (email) DO NOTHING;
 
 INSERT INTO locations (country, region, district, latitude, longitude) VALUES

@@ -81,13 +81,13 @@ export default function Home() {
               <div className="relative rounded-[28px] overflow-hidden shadow-2xl shadow-emerald-950/15 border-4 border-white aspect-[16/10] bg-[#063B22]">
                 <Image
                   src="/images/hero-farmer.jpg"
-                  alt="Smiling Ugandan woman farmer holding fresh leafy greens in a sunlit field"
+                  alt="Smiling coffee farmer harvesting ripe coffee cherries"
                   fill
-                  priority
+                  loading="eager"
+                  unoptimized
                   sizes="(max-width: 1024px) 100vw, 58vw"
-                  className="object-cover object-top"
+                  className="object-cover object-[center_25%] saturate-[1.18] contrast-[1.08] brightness-[1.06]"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#063B22]/60 via-transparent to-transparent" />
 
                 {/* Floating live price pill */}
                 <div className="absolute bottom-5 left-5 right-5 flex flex-wrap items-end justify-between gap-3">
@@ -207,7 +207,7 @@ export default function Home() {
             {CROP_CATEGORIES_META.map((cat) => (
               <Link
                 key={cat.id}
-                href={`/marketplace?category=${cat.id}`}
+                href={`/marketplace/category/${cat.id}`}
                 className="bg-white rounded-2xl overflow-hidden border border-[#E2EBE5] shadow-sm hover:shadow-md hover:border-[#118A44] transition-all flex flex-col group"
               >
                 <div className="relative h-36 overflow-hidden bg-[#F2F6F3]">
@@ -281,7 +281,7 @@ export default function Home() {
                 href="/marketplace"
                 className="bg-white rounded-2xl overflow-hidden border border-[#E2EBE5] shadow-sm hover:shadow-md transition-all group"
               >
-                <div className="aspect-[4/3] overflow-hidden bg-[#F2F6F3]">
+                <div className="relative aspect-[4/3] overflow-hidden bg-[#F2F6F3]">
                   <Image
                     src={item.img}
                     alt={item.name}

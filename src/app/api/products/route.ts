@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createListing, listListings, updateListing } from '@/lib/repository'
+import { requirePermission } from '@/lib/permissions'
 import type { ApiResponse } from '@/types'
 
 export async function GET(request: Request) {
@@ -17,6 +18,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const auth = requirePermission(request, 'listings:create')
+  if (auth.response) return auth.response
   try {
     const body = await request.json()
     const title = body.title || body.product_name
@@ -70,6 +73,8 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
+  const auth = requirePermission(request, 'listings:verify')
+  if (auth.response) return auth.response
   try {
     const body = await request.json()
     const { id, is_method_verified } = body

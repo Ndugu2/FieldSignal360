@@ -4,7 +4,7 @@ import { BrandLogo } from "@/components/ui/BrandLogo"
 
 export default function Footer() {
   return (
-    <footer id="contact" className="bg-[#063B22] text-white">
+    <footer className="bg-[#063B22] text-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           <div className="space-y-4">
@@ -21,6 +21,7 @@ export default function Footer() {
               <li><Link href="/dashboard" className="hover:text-white transition-colors">Farmer Dashboard</Link></li>
               <li><Link href="/dashboard/buyer" className="hover:text-white transition-colors">Buyer Dashboard</Link></li>
               <li><Link href="/dashboard/prices" className="hover:text-white transition-colors">Market Intelligence</Link></li>
+              <li><Link href="/about" className="hover:text-white transition-colors">About FieldSignal 360</Link></li>
             </ul>
           </div>
 
@@ -43,11 +44,11 @@ export default function Footer() {
               </li>
               <li className="flex items-center gap-2.5">
                 <Mail className="w-4 h-4 text-emerald-300 shrink-0" />
-                <span>support@fieldsignal360.com</span>
+                <Link href="/contact" className="hover:text-white transition-colors">support@fieldsignal360.com</Link>
               </li>
               <li className="flex items-center gap-2.5">
                 <Phone className="w-4 h-4 text-emerald-300 shrink-0" />
-                <span>+256 700 123 456</span>
+                <Link href="/contact" className="hover:text-white transition-colors">+256 700 123 456</Link>
               </li>
             </ul>
           </div>

@@ -159,6 +159,7 @@ export function AuthSplitView({ initialTab = "login" }: AuthSplitViewProps) {
             src="/images/auth-farm-hills.jpg"
             alt="Green terraced farmland hills in Uganda"
             fill
+            priority
             sizes="(max-width: 768px) 100vw, 40vw"
             className="object-cover opacity-65"
           />

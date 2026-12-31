@@ -195,6 +195,105 @@ export interface OrderItem {
   created_at: string
 }
 
+export interface OrderWithItems extends Order {
+  items?: OrderItem[]
+}
+
+export type PaymentStatus = 'pending' | 'processing' | 'completed' | 'failed' | 'refunded'
+
+export interface Payment {
+  id: number
+  order_id: number
+  order_number?: string
+  amount: number
+  currency: string
+  payment_method: string
+  payment_status: PaymentStatus
+  transaction_id?: string
+  payment_date?: string
+  created_at: string
+  updated_at: string
+}
+
+export interface MarketPrice {
+  id: number
+  crop_id: number
+  crop_name?: string
+  category?: string
+  location_id?: number
+  district?: string
+  price_per_unit: number
+  unit: string
+  currency: string
+  price_date: string
+  source?: string
+  created_at: string
+}
+
+export interface SavedItem {
+  id: number
+  user_id: number
+  produce_listing_id: number
+  title?: string
+  price_per_unit?: number
+  unit?: string
+  district?: string
+  created_at: string
+}
+
+export type NgoProgramCategory = 'training' | 'seeds' | 'market_access' | 'climate' | 'other'
+export type NgoProgramStatus = 'planning' | 'active' | 'completed' | 'paused'
+
+export interface NgoProgram {
+  id: number
+  manager_user_id: number
+  location_id?: number
+  district?: string
+  name: string
+  category: NgoProgramCategory
+  farmers_reached: number
+  progress_pct: number
+  impact_value_ugx: number
+  status: NgoProgramStatus
+  created_at: string
+  updated_at: string
+}
+
+export type NotificationType = 'order' | 'payment' | 'message' | 'price_alert' | 'system'
+
+export interface Notification {
+  id: number
+  user_id: number
+  title: string
+  message: string
+  type: NotificationType
+  href?: string
+  is_read: boolean
+  related_id?: number
+  related_type?: string
+  created_at: string
+}
+
+export interface Conversation {
+  id: number
+  user1_id: number
+  user2_id: number
+  produce_listing_id?: number
+  status: 'active' | 'archived' | 'closed'
+  created_at: string
+  updated_at: string
+}
+
+export interface Message {
+  id: number
+  conversation_id: number
+  sender_id: number
+  sender_name?: string
+  message: string
+  is_read: boolean
+  created_at: string
+}
+
 // API Response Types
 export interface ApiResponse<T> {
   success: boolean

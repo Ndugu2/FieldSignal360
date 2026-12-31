@@ -3,6 +3,8 @@ import "./globals.css";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { AppDataProvider } from "@/contexts/AppDataContext";
+import { CartProvider } from "@/contexts/CartContext";
+import { CartDrawerHost } from "@/components/marketplace/CartDrawerHost";
 
 export const metadata: Metadata = {
   title: "FieldSignal 360 - Connecting Farmers to Better Markets",
@@ -38,7 +40,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col font-sans bg-[#F3F7F4] text-[#0B2E1E] transition-colors duration-200">
         <ThemeProvider>
           <AuthProvider>
-            <AppDataProvider>{children}</AppDataProvider>
+            <AppDataProvider>
+              <CartProvider>
+                <CartDrawerHost />
+                {children}
+              </CartProvider>
+            </AppDataProvider>
           </AuthProvider>
         </ThemeProvider>
       </body>

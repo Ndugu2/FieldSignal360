@@ -1,4 +1,4 @@
-import { pgQuery, type DataSourceMode } from '@/lib/db'
+import { pgQuery, withPgTransaction, type DataSourceMode } from '@/lib/db'
 import { getMemoryDb, nextId, type CropCategoryRecord } from '@/lib/store'
 import { getCropImage, getCategoryForCrop } from '@/lib/mock-data'
 import type {
@@ -121,11 +121,47 @@ export async function findUserById(id: number): Promise<RepoResult<User | null>>
         updated_at: toIso(row.updated_at),
       },
     }
+
   }
 
   const db = getMemoryDb()
   const user = db.users.find((u) => u.id === id) || null
   return { data: user ? { ...user } : null, source: 'memory-fallback' }
+}
+
+export async function markUserVerified(id: number): Promise<RepoResult<User | null>> {
+  const pgRes = await pgQuery<Record<string, unknown>>(
+    `UPDATE users SET is_verified = TRUE, updated_at = NOW() WHERE id = $1
+     RETURNING id, email, first_name, last_name, phone, role, organization,
+               organisation_id, is_verified, created_at, updated_at`,
+    [id]
+  )
+  if (pgRes) {
+    const row = pgRes.rows[0]
+    if (!row) return { source: 'postgresql', data: null }
+    return {
+      source: 'postgresql',
+      data: {
+        id: Number(row.id),
+        email: String(row.email),
+        first_name: String(row.first_name),
+        last_name: String(row.last_name),
+        phone: row.phone ? String(row.phone) : undefined,
+        role: row.role as UserRole,
+        organization: row.organization ? String(row.organization) : undefined,
+        organisation_id: row.organisation_id ? Number(row.organisation_id) : undefined,
+        is_verified: Boolean(row.is_verified),
+        created_at: toIso(row.created_at),
+        updated_at: toIso(row.updated_at),
+      },
+    }
+  }
+  const db = getMemoryDb()
+  const user = db.users.find((u) => u.id === id)
+  if (!user) return { source: 'memory-fallback', data: null }
+  user.is_verified = true
+  user.updated_at = nowIso()
+  return { source: 'memory-fallback', data: { ...user } }
 }
 
 export async function listUsers(): Promise<RepoResult<User[]>> {
@@ -169,40 +205,44 @@ export async function createUser(input: {
   location?: string
 }): Promise<RepoResult<User>> {
   const normalizedEmail = input.email.trim().toLowerCase()
-  const pgRes = await pgQuery<Record<string, unknown>>(
-    `INSERT INTO users (email, password_hash, first_name, last_name, phone, role, organization, organisation_id, is_verified)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, FALSE)
-     RETURNING id, email, first_name, last_name, phone, role, organization, organisation_id, is_verified, created_at, updated_at`,
-    [
-      normalizedEmail,
-      input.password_hash,
-      input.first_name.trim(),
-      input.last_name.trim(),
-      input.phone || null,
-      input.role,
-      input.organization || null,
-      input.organisation_id || null,
-    ]
-  )
-  if (pgRes && pgRes.rows[0]) {
+  const txRow = await withPgTransaction(async (client) => {
+    const pgRes = await client.query<Record<string, unknown>>(
+      `INSERT INTO users (email, password_hash, first_name, last_name, phone, role, organization, organisation_id, is_verified)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, FALSE)
+       RETURNING id, email, first_name, last_name, phone, role, organization, organisation_id, is_verified, created_at, updated_at`,
+      [
+        normalizedEmail,
+        input.password_hash,
+        input.first_name.trim(),
+        input.last_name.trim(),
+        input.phone || null,
+        input.role,
+        input.organization || null,
+        input.organisation_id || null,
+      ]
+    )
     const row = pgRes.rows[0]
+    if (!row) throw new Error('User insert returned no row')
     const userId = Number(row.id)
-    // Auto-provision role profile row
     if (input.role === 'farmer') {
-      await pgQuery(
+      await client.query(
         `INSERT INTO farmer_profiles (user_id, business_name) VALUES ($1, $2) ON CONFLICT (user_id) DO NOTHING`,
         [userId, `${input.first_name.trim()} ${input.last_name.trim()} Farm`]
       )
     } else if (input.role === 'buyer') {
-      await pgQuery(
+      await client.query(
         `INSERT INTO buyer_profiles (user_id, business_name, business_type) VALUES ($1, $2, 'wholesaler') ON CONFLICT (user_id) DO NOTHING`,
         [userId, input.organization || `${input.first_name.trim()} ${input.last_name.trim()} Trading`]
       )
     }
+    return row
+  })
+  if (txRow) {
+    const row = txRow
     return {
       source: 'postgresql',
       data: {
-        id: userId,
+        id: Number(row.id),
         email: String(row.email),
         first_name: String(row.first_name),
         last_name: String(row.last_name),

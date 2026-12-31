@@ -81,6 +81,15 @@ test('All Phase 4 API route handlers exist', () => {
     'src/app/api/farm-crops/route.ts',
     'src/app/api/listings/route.ts',
     'src/app/api/listings/[id]/route.ts',
+    'src/app/api/orders/route.ts',
+    'src/app/api/orders/[id]/route.ts',
+    'src/app/api/payments/route.ts',
+    'src/app/api/market-prices/route.ts',
+    'src/app/api/saved-items/route.ts',
+    'src/app/api/ngo-programs/route.ts',
+    'src/app/api/notifications/route.ts',
+    'src/app/api/notifications/[id]/route.ts',
+    'src/app/api/messages/route.ts',
     'src/app/api/health/route.ts',
   ]
   for (const rel of requiredRoutes) {

@@ -13,6 +13,7 @@ import {
   MessageSquare,
   Package,
   ShieldCheck,
+  ShoppingCart,
   Star,
   User,
   ExternalLink,
@@ -24,6 +25,7 @@ import { getCategoryMeta, getCropImage } from "@/lib/mock-data"
 import { computeProofHash } from "@/lib/proof-hash"
 import { useAppData } from "@/contexts/AppDataContext"
 import { useAuth } from "@/contexts/AuthContext"
+import { useCart } from "@/contexts/CartContext"
 import type { ProduceListing } from "@/types"
 
 function parseImages(product: ProduceListing): string[] {
@@ -41,6 +43,7 @@ function ProductDetailsContent() {
   const idNum = Number(params?.id)
   const { user, isAuthenticated } = useAuth()
   const { products, savedIds, toggleSaved, placeOrder } = useAppData()
+  const { addToCart } = useCart()
 
   const product = useMemo(
     () => products.find((p) => p.id === idNum) || null,
@@ -52,6 +55,7 @@ function ProductDetailsContent() {
   )
   const [orderPlacedId, setOrderPlacedId] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const [addedToCart, setAddedToCart] = useState(false)
   const [proofHash, setProofHash] = useState("")
   const [selectedImgIdx, setSelectedImgIdx] = useState(0)
   const [prevProductId, setPrevProductId] = useState(product?.id)
@@ -66,6 +70,7 @@ function ProductDetailsContent() {
     setOrderQty(product?.min_order_quantity ? String(product.min_order_quantity) : "20")
     setSelectedImgIdx(0)
     setOrderPlacedId(null)
+    setAddedToCart(false)
   }
 
   useEffect(() => {
@@ -140,6 +145,12 @@ function ProductDetailsContent() {
     } finally {
       setSubmitting(false)
     }
+  }
+
+  const handleAddToCart = () => {
+    addToCart(product, qtyNum)
+    setAddedToCart(true)
+    setTimeout(() => setAddedToCart(false), 2500)
   }
 
   const handleSendEnquiry = async () => {
@@ -383,15 +394,37 @@ function ProductDetailsContent() {
                     />
                   </div>
 
+                  {/* Primary: Add to Cart */}
+                  <button
+                    type="button"
+                    onClick={handleAddToCart}
+                    className={`w-full h-11 rounded-xl text-sm font-bold shadow-sm transition-all flex items-center justify-center gap-2 ${
+                      addedToCart
+                        ? "bg-[#E6F5EC] text-[#118A44] border-2 border-[#118A44]"
+                        : "bg-[#0E7A3D] hover:bg-[#0B6231] text-white"
+                    }`}
+                  >
+                    {addedToCart ? (
+                      <>
+                        <CheckCircle2 className="w-4 h-4" />
+                        Added to Cart!
+                      </>
+                    ) : (
+                      <>
+                        <ShoppingCart className="w-4 h-4" />
+                        Add to Cart · UGX {estimatedTotal.toLocaleString()}
+                      </>
+                    )}
+                  </button>
+
+                  {/* Secondary: direct single-product order */}
                   <button
                     type="button"
                     disabled={submitting}
                     onClick={handleOrder}
-                    className="w-full h-11 rounded-xl bg-[#0E7A3D] hover:bg-[#0B6231] disabled:opacity-60 text-white text-sm font-bold shadow-sm transition-colors"
+                    className="w-full h-10 rounded-xl border border-[#0E7A3D] text-[#0E7A3D] hover:bg-[#F0FAF4] disabled:opacity-60 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
                   >
-                    {submitting
-                      ? "Sending Request..."
-                      : `Request Order • UGX ${estimatedTotal.toLocaleString()}`}
+                    {submitting ? "Sending Request..." : `Request Order · UGX ${estimatedTotal.toLocaleString()}`}
                   </button>
 
                   <div className="grid grid-cols-2 gap-2.5">
@@ -536,11 +569,18 @@ function ProductDetailsContent() {
           </div>
           <button
             type="button"
-            disabled={submitting}
-            onClick={handleOrder}
-            className="px-5 py-2.5 rounded-xl bg-[#0E7A3D] text-white text-xs font-bold shrink-0"
+            onClick={handleAddToCart}
+            className={`px-5 py-2.5 rounded-xl text-xs font-bold shrink-0 flex items-center gap-1.5 ${
+              addedToCart
+                ? "bg-[#E6F5EC] text-[#118A44] border border-[#118A44]"
+                : "bg-[#0E7A3D] text-white"
+            }`}
           >
-            {submitting ? "Sending..." : "Request Order"}
+            {addedToCart ? (
+              <><CheckCircle2 className="w-4 h-4" /> Added!</>
+            ) : (
+              <><ShoppingCart className="w-4 h-4" /> Add to Cart</>
+            )}
           </button>
         </div>
       )}

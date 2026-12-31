@@ -9,6 +9,15 @@ import type {
   Farm,
   FarmCrop,
   ProduceListing,
+  Order,
+  OrderItem,
+  Payment,
+  MarketPrice,
+  SavedItem,
+  NgoProgram,
+  Notification,
+  Conversation,
+  Message,
 } from '@/types'
 
 export interface CropCategoryRecord {
@@ -32,6 +41,15 @@ export interface MemoryDatabase {
   farms: Farm[]
   farm_crops: FarmCrop[]
   produce_listings: ProduceListing[]
+  orders: Order[]
+  order_items: OrderItem[]
+  payments: Payment[]
+  market_prices: MarketPrice[]
+  saved_items: SavedItem[]
+  ngo_programs: NgoProgram[]
+  notifications: Notification[]
+  conversations: Conversation[]
+  messages: Message[]
 }
 
 const NOW = '2026-12-20T08:00:00.000Z'
@@ -239,6 +257,95 @@ function createInitialStore(): MemoryDatabase {
     },
   ]
 
+  const orders: Order[] = [
+    {
+      id: 1,
+      buyer_profile_id: 1,
+      order_number: 'ORD-2401',
+      total_amount: 240000,
+      currency: 'UGX',
+      status: 'pending',
+      shipping_address: 'Kampala Grain Hub, Kampala, Uganda',
+      billing_address: 'Kampala Grain Hub, Kampala, Uganda',
+      notes: 'Dry yellow maize (2 bags / 200 kg), moisture under 13%.',
+      created_at: '2026-12-24T12:00:00.000Z',
+      updated_at: '2026-12-24T12:00:00.000Z',
+    },
+    {
+      id: 2,
+      buyer_profile_id: 1,
+      order_number: 'ORD-2400',
+      total_amount: 540000,
+      currency: 'UGX',
+      status: 'confirmed',
+      shipping_address: 'Mary Wanyama Wholesale, Mbale, Uganda',
+      billing_address: 'Mary Wanyama Wholesale, Mbale, Uganda',
+      notes: 'Sorted red speckled beans (3 bags / 300 kg).',
+      created_at: '2026-12-24T10:30:00.000Z',
+      updated_at: '2026-12-24T11:00:00.000Z',
+    },
+    {
+      id: 3,
+      buyer_profile_id: 1,
+      order_number: 'ORD-2395',
+      total_amount: 500000,
+      currency: 'UGX',
+      status: 'delivered',
+      shipping_address: 'Busoga Foods Ltd, Iganga, Uganda',
+      billing_address: 'Busoga Foods Ltd, Iganga, Uganda',
+      notes: 'Fresh cassava tubers (5 bags / 500 kg). Delivered and inspected.',
+      created_at: '2026-12-23T09:00:00.000Z',
+      updated_at: '2026-12-23T16:00:00.000Z',
+    },
+  ]
+
+  const order_items: OrderItem[] = [
+    { id: 1, order_id: 1, produce_listing_id: 2, quantity: 200, unit: 'kg', price_per_unit: 1200, total_price: 240000, currency: 'UGX', created_at: '2026-12-24T12:00:00.000Z' },
+    { id: 2, order_id: 2, produce_listing_id: 3, quantity: 300, unit: 'kg', price_per_unit: 1800, total_price: 540000, currency: 'UGX', created_at: '2026-12-24T10:30:00.000Z' },
+    { id: 3, order_id: 3, produce_listing_id: 4, quantity: 500, unit: 'kg', price_per_unit: 1000, total_price: 500000, currency: 'UGX', created_at: '2026-12-23T09:00:00.000Z' },
+  ]
+
+  const payments: Payment[] = [
+    { id: 1, order_id: 2, order_number: 'ORD-2400', amount: 540000, currency: 'UGX', payment_method: 'MTN MoMo', payment_status: 'completed', transaction_id: 'MTN-20261224-8821', payment_date: '2026-12-24T11:05:00.000Z', created_at: '2026-12-24T11:00:00.000Z', updated_at: '2026-12-24T11:05:00.000Z' },
+    { id: 2, order_id: 3, order_number: 'ORD-2395', amount: 500000, currency: 'UGX', payment_method: 'Airtel Money', payment_status: 'completed', transaction_id: 'AIR-20261223-5519', payment_date: '2026-12-23T12:15:00.000Z', created_at: '2026-12-23T12:10:00.000Z', updated_at: '2026-12-23T12:15:00.000Z' },
+  ]
+
+  const market_prices: MarketPrice[] = [
+    { id: 1, crop_id: 1, crop_name: 'Maize', category: 'Cereals and grains', location_id: 2, district: 'Jinja', price_per_unit: 1450, unit: 'kg', currency: 'UGX', price_date: '2026-12-24', source: 'FieldSignal 360 Enumerators', created_at: NOW },
+    { id: 2, crop_id: 2, crop_name: 'Rice', category: 'Cereals and grains', location_id: 4, district: 'Bugiri', price_per_unit: 3200, unit: 'kg', currency: 'UGX', price_date: '2026-12-24', source: 'FieldSignal 360 Enumerators', created_at: NOW },
+    { id: 3, crop_id: 3, crop_name: 'Beans', category: 'Legumes and oilseeds', location_id: 1, district: 'Mbale', price_per_unit: 1850, unit: 'kg', currency: 'UGX', price_date: '2026-12-24', source: 'FieldSignal 360 Enumerators', created_at: NOW },
+    { id: 4, crop_id: 4, crop_name: 'Groundnuts', category: 'Legumes and oilseeds', location_id: 7, district: 'Soroti', price_per_unit: 3800, unit: 'kg', currency: 'UGX', price_date: '2026-12-24', source: 'FieldSignal 360 Enumerators', created_at: NOW },
+    { id: 5, crop_id: 5, crop_name: 'Cassava', category: 'Roots and tubers', location_id: 3, district: 'Iganga', price_per_unit: 1000, unit: 'kg', currency: 'UGX', price_date: '2026-12-24', source: 'FieldSignal 360 Enumerators', created_at: NOW },
+    { id: 6, crop_id: 9, crop_name: 'Tomatoes', category: 'Vegetables', location_id: 9, district: 'Sironko', price_per_unit: 1500, unit: 'kg', currency: 'UGX', price_date: '2026-12-24', source: 'FieldSignal 360 Enumerators', created_at: NOW },
+    { id: 7, crop_id: 11, crop_name: 'Arabica Coffee', category: 'Cash and industrial crops', location_id: 8, district: 'Kapchorwa', price_per_unit: 9500, unit: 'kg', currency: 'UGX', price_date: '2026-12-24', source: 'Uganda Coffee Exchange', created_at: NOW },
+  ]
+
+  const saved_items: SavedItem[] = [
+    { id: 1, user_id: 2, produce_listing_id: 1, title: 'Tomatoes', price_per_unit: 1500, unit: 'kg', district: 'Sironko', created_at: NOW },
+    { id: 2, user_id: 2, produce_listing_id: 5, title: 'Groundnuts', price_per_unit: 3800, unit: 'kg', district: 'Soroti', created_at: NOW },
+  ]
+
+  const ngo_programs: NgoProgram[] = [
+    { id: 1, manager_user_id: 3, location_id: 1, district: 'Mbale', name: 'Elgon Climate-Smart Agronomy Training', category: 'training', farmers_reached: 420, progress_pct: 72, impact_value_ugx: 340000000, status: 'active', created_at: NOW, updated_at: NOW },
+    { id: 2, manager_user_id: 3, location_id: 2, district: 'Jinja', name: 'Busoga Certified Seed Distribution', category: 'seeds', farmers_reached: 310, progress_pct: 65, impact_value_ugx: 280000000, status: 'active', created_at: NOW, updated_at: NOW },
+    { id: 3, manager_user_id: 3, location_id: 7, district: 'Soroti', name: 'Teso Wholesale Market Access Linkage', category: 'market_access', farmers_reached: 285, progress_pct: 78, impact_value_ugx: 270000000, status: 'active', created_at: NOW, updated_at: NOW },
+  ]
+
+  const notifications: Notification[] = [
+    { id: 1, user_id: 1, title: 'New Order Received (ORD-2401)', message: 'Mary Wanyama requested 200 kg of Maize (UGX 240,000).', type: 'order', href: '/dashboard/orders', is_read: false, related_id: 1, related_type: 'order', created_at: '2026-12-24T12:00:00.000Z' },
+    { id: 2, user_id: 1, title: 'Price Alert: Arabica Coffee +15%', message: 'Kapchorwa parchment coffee reached UGX 9,500/kg.', type: 'price_alert', href: '/dashboard/prices', is_read: false, created_at: '2026-12-24T09:00:00.000Z' },
+    { id: 3, user_id: 2, title: 'Order Confirmed (ORD-2400)', message: 'Your payment of UGX 540,000 via MTN MoMo was verified.', type: 'payment', href: '/dashboard/payments', is_read: false, related_id: 2, related_type: 'order', created_at: '2026-12-24T11:05:00.000Z' },
+  ]
+
+  const conversations: Conversation[] = [
+    { id: 1, user1_id: 1, user2_id: 2, produce_listing_id: 2, status: 'active', created_at: '2026-12-24T09:30:00.000Z', updated_at: '2026-12-24T12:05:00.000Z' },
+  ]
+
+  const messages: Message[] = [
+    { id: 1, conversation_id: 1, sender_id: 2, sender_name: 'Mary Wanyama', message: 'Hello John, is the Jinja maize dried below 13% moisture?', is_read: true, created_at: '2026-12-24T09:35:00.000Z' },
+    { id: 2, conversation_id: 1, sender_id: 1, sender_name: 'John Okello', message: 'Yes Mary, tested at 12.4%. Ready for pickup in 100 kg sacks.', is_read: false, created_at: '2026-12-24T12:05:00.000Z' },
+  ]
+
   return {
     users: DEMO_USERS.map((u) => ({ ...u })),
     farmer_profiles,
@@ -253,6 +360,15 @@ function createInitialStore(): MemoryDatabase {
       ...p,
       location_id: locations.find((l) => l.district.toLowerCase() === (p.district || '').toLowerCase())?.id,
     })),
+    orders,
+    order_items,
+    payments,
+    market_prices,
+    saved_items,
+    ngo_programs,
+    notifications,
+    conversations,
+    messages,
   }
 }
 

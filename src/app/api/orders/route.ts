@@ -1,76 +1,57 @@
 import { NextResponse } from 'next/server'
+import { createOrder, listOrders, updateOrderStatus } from '@/lib/commerce-repository'
+import { getBuyerProfileByUserId } from '@/lib/repository'
+import { hasPermission, requireAuth, requirePermission } from '@/lib/permissions'
 import { dispatchOrderWebhook } from '@/lib/webhooks'
-import type { Order, ApiResponse } from '@/types'
+import type { ApiResponse, Order } from '@/types'
 
-const orders: Order[] = [
-  {
-    id: 1,
-    buyer_profile_id: 2,
-    order_number: 'ORD-2401',
-    total_amount: 240000,
-    currency: 'UGX',
-    status: 'pending',
-    shipping_address: 'Kampala Grain Hub, Kampala, Uganda',
-    billing_address: 'Kampala Grain Hub, Kampala, Uganda',
-    notes: 'Dry yellow maize (2 bags / 200 kg), moisture under 13%.',
-    created_at: '2026-12-24T12:00:00.000Z',
-    updated_at: '2026-12-24T12:00:00.000Z',
-  },
-  {
-    id: 2,
-    buyer_profile_id: 2,
-    order_number: 'ORD-2400',
-    total_amount: 540000,
-    currency: 'UGX',
-    status: 'confirmed',
-    shipping_address: 'Mary Wanyama Wholesale, Mbale, Uganda',
-    billing_address: 'Mary Wanyama Wholesale, Mbale, Uganda',
-    notes: 'Sorted red speckled beans (3 bags / 300 kg).',
-    created_at: '2026-12-24T10:30:00.000Z',
-    updated_at: '2026-12-24T11:00:00.000Z',
-  },
-  {
-    id: 3,
-    buyer_profile_id: 2,
-    order_number: 'ORD-2395',
-    total_amount: 500000,
-    currency: 'UGX',
-    status: 'delivered',
-    shipping_address: 'Busoga Foods Ltd, Iganga, Uganda',
-    billing_address: 'Busoga Foods Ltd, Iganga, Uganda',
-    notes: 'Fresh cassava tubers (5 bags / 500 kg). Delivered and inspected.',
-    created_at: '2026-12-23T09:00:00.000Z',
-    updated_at: '2026-12-23T16:00:00.000Z',
-  },
+const VALID_STATUSES: readonly Order['status'][] = [
+  'pending',
+  'confirmed',
+  'processing',
+  'shipped',
+  'delivered',
+  'cancelled',
+  'refunded',
 ]
 
 export async function GET(request: Request) {
+  const auth = requireAuth(request)
+  if (auth.response) return auth.response
+
   const { searchParams } = new URL(request.url)
-  const buyerId = searchParams.get('buyer_id')
-  const status = searchParams.get('status')
+  const buyerIdRaw = searchParams.get('buyer_id')
+  const status = searchParams.get('status') || undefined
 
-  let filteredOrders = [...orders]
-
-  if (buyerId) {
-    filteredOrders = filteredOrders.filter((o) => o.buyer_profile_id === parseInt(buyerId, 10))
+  let buyerProfileId =
+    buyerIdRaw != null ? parseInt(buyerIdRaw, 10) : undefined
+  if (!hasPermission(auth.user.role, 'orders:read:any')) {
+    const profile = await getBuyerProfileByUserId(auth.user.userId)
+    if (!profile.data) {
+      return NextResponse.json({ success: true, data: [] })
+    }
+    buyerProfileId = profile.data.id
   }
 
-  if (status) {
-    filteredOrders = filteredOrders.filter((o) => o.status === status)
-  }
+  const result = await listOrders({
+    buyer_profile_id: buyerProfileId,
+    status,
+  })
 
-  const response: ApiResponse<Order[]> = {
-    success: true,
-    data: filteredOrders,
-  }
-  return NextResponse.json(response)
+  return NextResponse.json(
+    { success: true, data: result.data },
+    { headers: { 'X-Data-Source': result.source } }
+  )
 }
 
 export async function POST(request: Request) {
+  const auth = requirePermission(request, 'orders:create')
+  if (auth.response) return auth.response
+
   try {
     const body = await request.json()
     const {
-      buyer_profile_id = 2,
+      buyer_profile_id = 1,
       items,
       total_amount: providedTotal,
       shipping_address = 'Kampala, Uganda',
@@ -87,91 +68,130 @@ export async function POST(request: Request) {
           )
         : Number(providedTotal || 0)
 
-    if (!computedTotal || computedTotal <= 0) {
-      const response: ApiResponse<null> = {
-        success: false,
-        error: 'Valid order items or total_amount are required',
-      }
-      return NextResponse.json(response, { status: 400 })
-    }
-
-    const order_number = `ORD-${2402 + orders.length}`
-
-    const newOrder: Order = {
-      id: orders.length + 1,
-      buyer_profile_id: Number(buyer_profile_id),
-      order_number,
-      total_amount: computedTotal,
-      currency: 'UGX',
-      status: 'pending',
-      shipping_address,
-      billing_address: billing_address || shipping_address,
-      notes,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    }
-
-    orders.unshift(newOrder)
-    void dispatchOrderWebhook('order.created', {
-      order_number: newOrder.order_number,
-      total_amount: newOrder.total_amount,
-      currency: newOrder.currency,
-      shipping_address: newOrder.shipping_address,
-      notes: newOrder.notes,
-    })
-
-    const response: ApiResponse<Order> = {
-      success: true,
-      data: newOrder,
-      message: 'Order created successfully',
-    }
-    return NextResponse.json(response, { status: 201 })
-  } catch {
-    const response: ApiResponse<null> = {
-      success: false,
-      error: 'Internal server error',
-    }
-    return NextResponse.json(response, { status: 500 })
-  }
-}
-
-export async function PATCH(request: Request) {
-  try {
-    const body = await request.json()
-    const { order_number, status } = body
-    const valid = ['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled']
-    if (!order_number || !valid.includes(status)) {
+    if (!Number.isFinite(computedTotal) || computedTotal <= 0) {
       return NextResponse.json(
-        { success: false, error: 'Valid order_number and status required' },
+        { success: false, error: 'Valid order items or total_amount are required' } satisfies ApiResponse<null>,
         { status: 400 }
       )
     }
 
-    const target = orders.find((o) => o.order_number === order_number)
-    if (!target) {
+    let resolvedBuyerProfileId = Number(buyer_profile_id)
+    if (auth.user.role === 'buyer') {
+      const profile = await getBuyerProfileByUserId(auth.user.userId)
+      if (!profile.data) {
+        return NextResponse.json(
+          { success: false, error: 'Buyer profile not found' } satisfies ApiResponse<null>,
+          { status: 404 }
+        )
+      }
+      resolvedBuyerProfileId = profile.data.id
+    }
+
+    const created = await createOrder({
+      buyer_profile_id: resolvedBuyerProfileId,
+      total_amount: computedTotal,
+      shipping_address: String(shipping_address),
+      billing_address: billing_address ? String(billing_address) : undefined,
+      notes: notes ? String(notes) : undefined,
+      items: Array.isArray(items)
+        ? items.map((item: { produce_listing_id?: number; quantity?: number; unit?: string; price_per_unit?: number }) => ({
+            produce_listing_id: Number(item.produce_listing_id || 1),
+            quantity: Number(item.quantity || 1),
+            unit: item.unit ? String(item.unit) : 'kg',
+            price_per_unit: Number(item.price_per_unit || 0),
+          }))
+        : undefined,
+    })
+
+    void dispatchOrderWebhook('order.created', {
+      order_number: created.data.order_number,
+      total_amount: created.data.total_amount,
+      currency: created.data.currency,
+      shipping_address: created.data.shipping_address,
+      notes: created.data.notes,
+    })
+
+    return NextResponse.json(
+      { success: true, data: created.data, message: 'Order created successfully' },
+      { status: 201, headers: { 'X-Data-Source': created.source } }
+    )
+  } catch {
+    return NextResponse.json(
+      { success: false, error: 'Internal server error' } satisfies ApiResponse<null>,
+      { status: 500 }
+    )
+  }
+}
+
+export async function PATCH(request: Request) {
+  const auth = requirePermission(request, 'orders:update:own')
+  if (auth.response) return auth.response
+
+  try {
+    const body = await request.json()
+    const { order_number, id, status } = body
+    const key = order_number || id
+    if (!key || !VALID_STATUSES.includes(status)) {
       return NextResponse.json(
-        { success: false, error: 'Order not found' },
+        { success: false, error: 'Valid order_number (or id) and status required' } satisfies ApiResponse<null>,
+        { status: 400 }
+      )
+    }
+
+    if (
+      auth.user.role === 'buyer' &&
+      status !== 'cancelled'
+    ) {
+      return NextResponse.json(
+        { success: false, error: 'Buyers can only cancel their own orders' } satisfies ApiResponse<null>,
+        { status: 403 }
+      )
+    }
+
+    let buyerProfileId: number | undefined
+    if (auth.user.role === 'buyer') {
+      const profile = await getBuyerProfileByUserId(auth.user.userId)
+      if (!profile.data) {
+        return NextResponse.json(
+          { success: false, error: 'Buyer profile not found' } satisfies ApiResponse<null>,
+          { status: 404 }
+        )
+      }
+      buyerProfileId = profile.data.id
+    }
+    const found = await listOrders({ buyer_profile_id: buyerProfileId })
+    const target = found.data.find(
+      (order) => order.order_number === String(key) || order.id === Number(key)
+    )
+    if (!target && auth.user.role === 'buyer') {
+      return NextResponse.json(
+        { success: false, error: 'Order not found or not owned by this buyer' } satisfies ApiResponse<null>,
         { status: 404 }
       )
     }
 
-    target.status = status
-    target.updated_at = new Date().toISOString()
+    const updated = await updateOrderStatus(key, status)
+    if (!updated.data) {
+      return NextResponse.json(
+        { success: false, error: 'Order not found' } satisfies ApiResponse<null>,
+        { status: 404, headers: { 'X-Data-Source': updated.source } }
+      )
+    }
+
     void dispatchOrderWebhook('order.status_updated', {
-      order_number: target.order_number,
-      status: target.status,
-      total_amount: target.total_amount,
-      currency: target.currency,
+      order_number: updated.data.order_number,
+      status: updated.data.status,
+      total_amount: updated.data.total_amount,
+      currency: updated.data.currency,
     })
 
-    return NextResponse.json({
-      success: true,
-      data: target,
-      message: 'Order status updated',
-    })
+    return NextResponse.json(
+      { success: true, data: updated.data, message: 'Order status updated' },
+      { headers: { 'X-Data-Source': updated.source } }
+    )
   } catch {
     return NextResponse.json(
-      { success: false, error: 'Internal server error' },
+      { success: false, error: 'Internal server error' } satisfies ApiResponse<null>,
       { status: 500 }
     )
   }

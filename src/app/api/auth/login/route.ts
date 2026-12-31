@@ -25,6 +25,13 @@ export async function POST(request: Request) {
       )
     }
 
+    if (!user.is_verified) {
+      return NextResponse.json(
+        { success: false, error: 'Email verification required' } satisfies ApiResponse<null>,
+        { status: 403 }
+      )
+    }
+
     const isValidPassword = await bcrypt.compare(String(password), user.password_hash)
     if (!isValidPassword) {
       return NextResponse.json(
@@ -45,7 +52,8 @@ export async function POST(request: Request) {
       message: 'Login successful',
     }
     return NextResponse.json(response, { headers: { 'X-Data-Source': found.source } })
-  } catch {
+  } catch (error) {
+    console.error('[auth/login] Login failed:', error)
     return NextResponse.json(
       { success: false, error: 'Internal server error' } satisfies ApiResponse<null>,
       { status: 500 }

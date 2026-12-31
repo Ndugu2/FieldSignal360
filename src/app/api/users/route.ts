@@ -22,7 +22,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const auth = requirePermission(request, 'users:read:any')
+  const auth = requirePermission(request, 'users:create')
   if (auth.response) return auth.response
 
   try {

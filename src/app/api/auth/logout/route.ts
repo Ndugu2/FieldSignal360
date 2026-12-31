@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { AUTH_COOKIE_NAME } from '@/lib/auth'
 import type { ApiResponse } from '@/types'
 
 export async function POST() {
@@ -10,5 +11,13 @@ export async function POST() {
       success: true,
       message: 'Logout successful'
     }
-    return NextResponse.json(response)
+    const res = NextResponse.json(response)
+    res.cookies.set(AUTH_COOKIE_NAME, '', {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/',
+      expires: new Date(0),
+    })
+    return res
 }
