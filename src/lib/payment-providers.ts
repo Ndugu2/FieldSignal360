@@ -1,4 +1,9 @@
-export type PaymentProvider = 'mtn_momo' | 'airtel_money' | 'bank_card'
+export type PaymentProvider =
+  | 'mtn_momo'
+  | 'airtel_money'
+  | 'bank_card'
+  | 'bank_transfer'
+  | 'cash_on_delivery'
 
 export interface ProviderPaymentInput {
   provider: PaymentProvider
@@ -26,6 +31,30 @@ function requiredEnv(names: string[]): string {
 export async function initiateProviderPayment(
   input: ProviderPaymentInput
 ): Promise<ProviderPaymentResult> {
+  if (process.env.PAYMENT_PROVIDER_MODE === 'mock') {
+    return {
+      provider_reference: `MOCK-${crypto.randomUUID()}`,
+      status: 'pending',
+      provider: input.provider,
+    }
+  }
+
+  if (input.provider === 'bank_transfer') {
+    return {
+      provider_reference: `BANK-${crypto.randomUUID()}`,
+      status: 'pending',
+      provider: input.provider,
+    }
+  }
+
+  if (input.provider === 'cash_on_delivery') {
+    return {
+      provider_reference: `COD-${crypto.randomUUID()}`,
+      status: 'pending',
+      provider: input.provider,
+    }
+  }
+
   if (input.provider === 'mtn_momo') {
     requiredEnv([
       'MTN_MOMO_SUBSCRIPTION_KEY',

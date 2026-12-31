@@ -17,7 +17,6 @@ import {
 } from "lucide-react"
 import { BrandLogo } from "@/components/ui/BrandLogo"
 import { useCart } from "@/contexts/CartContext"
-import { useAppData } from "@/contexts/AppDataContext"
 import { useAuth } from "@/contexts/AuthContext"
 import { getCropImage } from "@/lib/mock-data"
 
@@ -46,9 +45,8 @@ function getItemImage(product: { images?: string; title: string }): string {
 type Step = "cart" | "details" | "payment" | "confirm"
 
 function CheckoutContent() {
-  const { user, isAuthenticated } = useAuth()
+  const { user, token, isAuthenticated } = useAuth()
   const { items, totalAmount, updateQuantity, removeFromCart, clearCart } = useCart()
-  const { placeOrder } = useAppData()
 
   const [step, setStep] = useState<Step>("cart")
   const [district, setDistrict] = useState(
@@ -95,44 +93,60 @@ function CheckoutContent() {
   }
 
   const handlePlaceOrder = async () => {
-    if (submitting) return
+    if (submitting || !isAuthenticated || !token) {
+      setError("Sign in to place an order.")
+      return
+    }
     setError("")
     setSubmitting(true)
     const shippingAddress = `${contactName}, ${address || district}, ${district}, Uganda`
-    const orderIds: string[] = []
-
     try {
-      for (const item of items) {
-        const methodLabel =
-          PAYMENT_METHODS.find((m) => m.id === paymentMethod)?.label ?? paymentMethod
-        const created = await placeOrder({
-          product: item.product,
-          quantity: item.quantity,
-          buyerName: contactName,
-          shippingAddress,
-        })
-        // Also persist payment record
-        try {
-          await fetch("/api/payments", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              order_number: created.id,
-              amount: item.quantity * item.product.price_per_unit,
-              payment_method: methodLabel,
-              payment_status: "pending",
-            }),
-          })
-        } catch {
-          // non-fatal, order already placed
-        }
-        orderIds.push(created.id)
+      const orderRes = await fetch("/api/orders", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          items: items.map((item) => ({
+            produce_listing_id: item.product.id,
+            quantity: item.quantity,
+            unit: item.product.unit,
+          })),
+          total_amount: grandTotal,
+          delivery_fee: deliveryFee,
+          shipping_address: shippingAddress,
+          notes,
+        }),
+      })
+      const orderJson = await orderRes.json()
+      if (!orderRes.ok || !orderJson?.success || !orderJson.data?.id) {
+        throw new Error(orderJson?.error || "Order creation failed")
       }
-      setPlacedOrderIds(orderIds)
+
+      const paymentRes = await fetch("/api/payments", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          order_id: orderJson.data.id,
+          amount: grandTotal,
+          payment_method: paymentMethod,
+          phone: momoNumber.trim() || undefined,
+        }),
+      })
+      const paymentJson = await paymentRes.json()
+      if (!paymentRes.ok || !paymentJson?.success) {
+        throw new Error(paymentJson?.error || "Payment initiation failed")
+      }
+
+      setPlacedOrderIds([orderJson.data.order_number])
       clearCart()
       setStep("confirm")
-    } catch {
-      setError("Something went wrong placing your order. Please try again.")
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Something went wrong placing your order.")
     } finally {
       setSubmitting(false)
     }
@@ -526,6 +540,7 @@ function CheckoutContent() {
               type="button"
               disabled={
                 submitting ||
+                !isAuthenticated ||
                 ((paymentMethod === "mtn_momo" || paymentMethod === "airtel_money") &&
                   !momoNumber.trim())
               }

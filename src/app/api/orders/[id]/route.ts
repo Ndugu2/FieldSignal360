@@ -1,6 +1,10 @@
 import { NextResponse } from 'next/server'
 import { getOrderByIdOrNumber, updateOrderStatus } from '@/lib/commerce-repository'
-import { getBuyerProfileByUserId } from '@/lib/repository'
+import {
+  getBuyerProfileByUserId,
+  getFarmerProfileByUserId,
+  getListingById,
+} from '@/lib/repository'
 import { hasPermission, requireAuth, requirePermission } from '@/lib/permissions'
 import { dispatchOrderWebhook } from '@/lib/webhooks'
 import type { ApiResponse, Order } from '@/types'
@@ -32,12 +36,30 @@ export async function GET(
   }
 
   if (!hasPermission(auth.user.role, 'orders:read:any')) {
+    if (auth.user.role === 'farmer') {
+      const profile = await getFarmerProfileByUserId(auth.user.userId)
+      const ownsListing = profile.data
+        ? await Promise.all(
+            (found.data.items || []).map(async (item) => {
+              const listing = await getListingById(item.produce_listing_id)
+              return listing.data?.farmer_profile_id === profile.data?.id
+            })
+          )
+        : []
+      if (!profile.data || !ownsListing.some(Boolean)) {
+        return NextResponse.json(
+          { success: false, error: 'Order not found or not linked to this farmer' } satisfies ApiResponse<null>,
+          { status: 404 }
+        )
+      }
+    } else {
     const profile = await getBuyerProfileByUserId(auth.user.userId)
     if (!profile.data || profile.data.id !== found.data.buyer_profile_id) {
       return NextResponse.json(
         { success: false, error: 'Order not found or not owned by this buyer' } satisfies ApiResponse<null>,
         { status: 404 }
       )
+    }
     }
   }
 
@@ -72,7 +94,29 @@ export async function PATCH(
       )
     }
 
-    if (!hasPermission(auth.user.role, 'orders:update:any')) {
+    if (auth.user.role === 'farmer') {
+      const profile = await getFarmerProfileByUserId(auth.user.userId)
+      const ownsListing = profile.data
+        ? await Promise.all(
+            (found.data.items || []).map(async (item) => {
+              const listing = await getListingById(item.produce_listing_id)
+              return listing.data?.farmer_profile_id === profile.data?.id
+            })
+          )
+        : []
+      if (!profile.data || !ownsListing.some(Boolean)) {
+        return NextResponse.json(
+          { success: false, error: 'Order not found or not linked to this farmer' } satisfies ApiResponse<null>,
+          { status: 404 }
+        )
+      }
+      if (!['confirmed', 'processing', 'shipped', 'delivered', 'cancelled'].includes(body.status)) {
+        return NextResponse.json(
+          { success: false, error: 'Invalid farmer order status' } satisfies ApiResponse<null>,
+          { status: 403 }
+        )
+      }
+    } else if (!hasPermission(auth.user.role, 'orders:update:any')) {
       const profile = await getBuyerProfileByUserId(auth.user.userId)
       if (!profile.data || profile.data.id !== found.data.buyer_profile_id) {
         return NextResponse.json(

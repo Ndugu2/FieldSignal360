@@ -1,6 +1,15 @@
 import { NextResponse } from 'next/server'
-import { createOrder, listOrders, updateOrderStatus } from '@/lib/commerce-repository'
-import { getBuyerProfileByUserId } from '@/lib/repository'
+import {
+  createOrder,
+  listOrders,
+  listOrdersForFarmer,
+  updateOrderStatus,
+} from '@/lib/commerce-repository'
+import {
+  getBuyerProfileByUserId,
+  getFarmerProfileByUserId,
+  getListingById,
+} from '@/lib/repository'
 import { hasPermission, requireAuth, requirePermission } from '@/lib/permissions'
 import { dispatchOrderWebhook } from '@/lib/webhooks'
 import type { ApiResponse, Order } from '@/types'
@@ -25,6 +34,17 @@ export async function GET(request: Request) {
 
   let buyerProfileId =
     buyerIdRaw != null ? parseInt(buyerIdRaw, 10) : undefined
+  if (auth.user.role === 'farmer') {
+    const profile = await getFarmerProfileByUserId(auth.user.userId)
+    if (!profile.data) {
+      return NextResponse.json({ success: true, data: [] })
+    }
+    const result = await listOrdersForFarmer(profile.data.id)
+    return NextResponse.json(
+      { success: true, data: result.data },
+      { headers: { 'X-Data-Source': result.source } }
+    )
+  }
   if (!hasPermission(auth.user.role, 'orders:read:any')) {
     const profile = await getBuyerProfileByUserId(auth.user.userId)
     if (!profile.data) {
@@ -59,14 +79,40 @@ export async function POST(request: Request) {
       notes = '',
     } = body
 
-    const computedTotal =
-      Array.isArray(items) && items.length > 0
-        ? items.reduce(
-            (sum: number, item: { quantity?: number; price_per_unit?: number }) =>
-              sum + Number(item.quantity || 1) * Number(item.price_per_unit || 0),
-            0
+    let resolvedItems:
+      | Array<{ produce_listing_id: number; quantity: number; unit: string; price_per_unit: number }>
+      | undefined
+    let computedTotal = Number(providedTotal || 0)
+    if (Array.isArray(items) && items.length > 0) {
+      resolvedItems = []
+      computedTotal = 0
+      for (const item of items as Array<{ produce_listing_id?: number; quantity?: number; unit?: string }>) {
+        const listingId = Number(item.produce_listing_id)
+        const quantity = Number(item.quantity || 1)
+        if (!listingId || !Number.isFinite(quantity) || quantity <= 0) {
+          return NextResponse.json(
+            { success: false, error: 'Valid produce_listing_id and quantity are required' } satisfies ApiResponse<null>,
+            { status: 400 }
           )
-        : Number(providedTotal || 0)
+        }
+        const listing = await getListingById(listingId)
+        if (!listing.data) {
+          return NextResponse.json(
+            { success: false, error: `Listing ${listingId} not found` } satisfies ApiResponse<null>,
+            { status: 404 }
+          )
+        }
+        const price = listing.data.price_per_unit
+        resolvedItems.push({
+          produce_listing_id: listingId,
+          quantity,
+          unit: item.unit ? String(item.unit) : listing.data.unit,
+          price_per_unit: price,
+        })
+        computedTotal += quantity * price
+      }
+      computedTotal += Number(body.delivery_fee || 0)
+    }
 
     if (!Number.isFinite(computedTotal) || computedTotal <= 0) {
       return NextResponse.json(
@@ -93,14 +139,7 @@ export async function POST(request: Request) {
       shipping_address: String(shipping_address),
       billing_address: billing_address ? String(billing_address) : undefined,
       notes: notes ? String(notes) : undefined,
-      items: Array.isArray(items)
-        ? items.map((item: { produce_listing_id?: number; quantity?: number; unit?: string; price_per_unit?: number }) => ({
-            produce_listing_id: Number(item.produce_listing_id || 1),
-            quantity: Number(item.quantity || 1),
-            unit: item.unit ? String(item.unit) : 'kg',
-            price_per_unit: Number(item.price_per_unit || 0),
-          }))
-        : undefined,
+      items: resolvedItems,
     })
 
     void dispatchOrderWebhook('order.created', {

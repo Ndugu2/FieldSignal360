@@ -43,12 +43,14 @@ function statusStyle(status: OrderStatus): string {
 }
 
 export default function OrdersPage() {
-  const { user } = useAuth()
+  const { user, token } = useAuth()
   const { orders, updateOrderStatus: syncOrderStatus } = useAppData()
   const isBuyer = user?.role === "buyer"
   const [statusFilter, setStatusFilter] = useState<"All" | OrderStatus>("All")
   const [search, setSearch] = useState("")
   const [selectedOrder, setSelectedOrder] = useState<OrderRecord | null>(null)
+  const [apiOrders, setApiOrders] = useState<LiveOrder[]>([])
+  const [apiLoaded, setApiLoaded] = useState(false)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -58,7 +60,61 @@ export default function OrdersPage() {
     return () => document.removeEventListener("keydown", onKey)
   }, [])
 
-  const filtered = orders.filter((o) => {
+  useEffect(() => {
+    if (!token) {
+      queueMicrotask(() => setApiLoaded(true))
+      return
+    }
+    const load = async () => {
+      try {
+        const res = await fetch("/api/orders", {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+        const json = await res.json()
+        if (!res.ok || !json?.success) throw new Error(json?.error || "Unable to load orders")
+        const mapped: LiveOrder[] = json.data.map((order: {
+          order_number: string
+          total_amount: number
+          status: string
+          shipping_address: string
+          notes?: string
+          created_at: string
+        }) => {
+          const statusMap: Record<string, LiveOrderStatus> = {
+            pending: "Pending",
+            confirmed: "Confirmed",
+            processing: "Confirmed",
+            shipped: "In Transit",
+            delivered: "Delivered",
+            cancelled: "Cancelled",
+            refunded: "Cancelled",
+          }
+          const addressParts = order.shipping_address.split(",").map((part) => part.trim())
+          return {
+            id: order.order_number,
+            item: "Produce order",
+            quantity: "View order items",
+            total: Number(order.total_amount),
+            counterparty: isBuyer ? "Supplier" : "Buyer",
+            district: addressParts.length > 1 ? addressParts[addressParts.length - 2] : "Uganda",
+            date: new Date(order.created_at).toLocaleDateString(),
+            status: statusMap[order.status] || "Pending",
+            image: "/images/marketplace-banner.jpg",
+            notes: order.notes || order.shipping_address,
+          }
+        })
+        setApiOrders(mapped)
+      } catch {
+        setApiOrders([])
+      } finally {
+        setApiLoaded(true)
+      }
+    }
+    void load()
+  }, [token, isBuyer])
+
+  const displayOrders = apiLoaded ? apiOrders : orders
+  const filtered = displayOrders.filter((o) => {
     const matchesStatus = statusFilter === "All" || o.status === statusFilter
     const q = search.trim().toLowerCase()
     const matchesQuery =
@@ -70,16 +126,37 @@ export default function OrdersPage() {
     return matchesStatus && matchesQuery
   })
 
-  const updateOrderStatus = (id: string, nextStatus: OrderStatus) => {
+  const updateOrderStatus = async (id: string, nextStatus: OrderStatus) => {
     syncOrderStatus(id, nextStatus)
     setSelectedOrder((prev) => (prev && prev.id === id ? { ...prev, status: nextStatus } : prev))
+    if (!token || !apiLoaded) return
+    const statusMap: Record<OrderStatus, string> = {
+      Pending: "pending",
+      Confirmed: "confirmed",
+      "In Transit": "shipped",
+      Delivered: "delivered",
+      Cancelled: "cancelled",
+    }
+    const res = await fetch(`/api/orders/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ status: statusMap[nextStatus] }),
+    })
+    if (res.ok) {
+      setApiOrders((prev) =>
+        prev.map((order) => order.id === id ? { ...order, status: nextStatus } : order)
+      )
+    }
   }
 
   const counts = {
-    total: orders.length,
-    pending: orders.filter((o) => o.status === "Pending").length,
-    transit: orders.filter((o) => o.status === "In Transit" || o.status === "Confirmed").length,
-    delivered: orders.filter((o) => o.status === "Delivered").length,
+    total: displayOrders.length,
+    pending: displayOrders.filter((o) => o.status === "Pending").length,
+    transit: displayOrders.filter((o) => o.status === "In Transit" || o.status === "Confirmed").length,
+    delivered: displayOrders.filter((o) => o.status === "Delivered").length,
   }
 
   return (

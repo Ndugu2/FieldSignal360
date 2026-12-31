@@ -2,15 +2,7 @@ import { NextResponse } from 'next/server'
 import { createPayment, getOrderByIdOrNumber, listPayments } from '@/lib/commerce-repository'
 import { requireAuth, requirePermission } from '@/lib/permissions'
 import { initiateProviderPayment, type PaymentProvider } from '@/lib/payment-providers'
-import type { ApiResponse, PaymentStatus } from '@/types'
-
-const VALID_PAYMENT_STATUSES: readonly PaymentStatus[] = [
-  'pending',
-  'processing',
-  'completed',
-  'failed',
-  'refunded',
-]
+import type { ApiResponse } from '@/types'
 
 export async function GET(request: Request) {
   const auth = requireAuth(request)
@@ -56,7 +48,7 @@ export async function POST(request: Request) {
     }
 
     const provider = paymentMethod as PaymentProvider
-    if (!['mtn_momo', 'airtel_money', 'bank_card'].includes(provider)) {
+    if (!['mtn_momo', 'airtel_money', 'bank_card', 'bank_transfer', 'cash_on_delivery'].includes(provider)) {
       return NextResponse.json(
         { success: false, error: 'Unsupported payment_method' } satisfies ApiResponse<null>,
         { status: 400 }

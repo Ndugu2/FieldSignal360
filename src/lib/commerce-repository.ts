@@ -84,6 +84,42 @@ export async function listOrders(filters?: {
   return { data: rows, source }
 }
 
+export async function listOrdersForFarmer(
+  farmerProfileId: number
+): Promise<RepoResult<Order[]>> {
+  const pgRes = await pgQuery<Record<string, unknown>>(
+    `SELECT DISTINCT o.*
+     FROM orders o
+     JOIN order_items oi ON oi.order_id = o.id
+     JOIN produce_listings pl ON pl.id = oi.produce_listing_id
+     WHERE pl.farmer_profile_id = $1
+     ORDER BY o.id DESC`,
+    [farmerProfileId]
+  )
+  if (pgRes) {
+    return {
+      source: 'postgresql',
+      data: pgRes.rows.map(mapPgOrder),
+    }
+  }
+
+  const db = getMemoryDb()
+  const listingIds = new Set(
+    db.produce_listings
+      .filter((listing) => listing.farmer_profile_id === farmerProfileId)
+      .map((listing) => listing.id)
+  )
+  const orderIds = new Set(
+    db.order_items
+      .filter((item) => listingIds.has(item.produce_listing_id))
+      .map((item) => item.order_id)
+  )
+  return {
+    source: 'memory-fallback',
+    data: db.orders.filter((order) => orderIds.has(order.id)).map((order) => ({ ...order })),
+  }
+}
+
 export async function getOrderByIdOrNumber(
   idOrNumber: string | number
 ): Promise<RepoResult<OrderWithItems | null>> {
