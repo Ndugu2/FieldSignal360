@@ -1,0 +1,54 @@
+{
+  "downloaded_at": "2026-12-31",
+  "datasets": [
+    {
+      "id": "crop-recommendation",
+      "title": "Crop Recommendation Dataset",
+      "source": "Kaggle / Atharva Ingle",
+      "source_url": "https://www.kaggle.com/datasets/atharvaingle/crop-recommendation-dataset",
+      "download_url": "https://www.kaggle.com/api/v1/datasets/download/atharvaingle/crop-recommendation-dataset",
+      "license": "Apache 2.0",
+      "file": "crop-recommendation/Crop_recommendation.csv",
+      "format": "CSV",
+      "rows": 2200,
+      "columns": ["N", "P", "K", "temperature", "humidity", "ph", "rainfall", "label"],
+      "coverage": "India; dataset was augmented from rainfall, climate, and fertilizer data available for India.",
+      "purpose": "Recommend a suitable crop from soil nutrients, temperature, humidity, pH, and rainfall.",
+      "limitations": "Not Uganda-specific. Crop labels and climate ranges reflect the source dataset, so local validation is required.",
+      "uganda_adaptation": "Use as a general soil/climate suitability signal only. Do not use as a substitute for Uganda-specific agronomy advice."
+    },
+    {
+      "id": "crop-fertilizer-western-maharashtra",
+      "title": "Crop and Fertilizer Dataset for Western Maharashtra",
+      "source": "Kaggle / Sanchita Sanjay Gholap",
+      "source_url": "https://www.kaggle.com/datasets/sanchitagholap/crop-and-fertilizer-dataset-for-westernmaharashtra",
+      "download_url": "https://www.kaggle.com/api/v1/datasets/download/sanchitagholap/crop-and-fertilizer-dataset-for-westernmaharashtra",
+      "license": "CC0: Public Domain",
+      "file": "crop-fertilizer-western-maharashtra/Crop and fertilizer dataset.csv",
+      "format": "CSV",
+      "rows": 4513,
+      "columns": ["District_Name", "Soil_color", "Nitrogen", "Phosphorus", "Potassium", "pH", "Rainfall", "Temperature", "Crop", "Fertilizer", "Link"],
+      "coverage": "Western Maharashtra districts, India.",
+      "purpose": "Associate district/soil/climate/nutrient conditions with crop and fertilizer recommendations.",
+      "limitations": "India-specific district and fertilizer practices. Link column contains YouTube care videos and is not a source of structured agronomy rules.",
+      "uganda_adaptation": "Use fertilizer names and nutrient relationships as weak reference signals only. Local Uganda fertilizer rates, soil tests, and extension guidance must override this dataset."
+    },
+    {
+      "id": "crop-yield-fertilizer",
+      "title": "Crop Yield Prediction - Fertilizer Application Data",
+      "source": "Kaggle / Yamin Hossain",
+      "source_url": "https://www.kaggle.com/datasets/yaminh/crop-yield-prediction",
+      "download_url": "https://www.kaggle.com/api/v1/datasets/download/yaminh/crop-yield-prediction",
+      "license": "Apache 2.0",
+      "file": "crop-yield-fertilizer/crop_yield_fertilizer.csv",
+      "original_file": "crop-yield-fertilizer/crop yield data sheet.xlsx",
+      "format": "CSV (converted from XLSX)",
+      "rows": 126,
+      "columns": ["Rain Fall (mm)", "Fertilizer", "Temperatue", "Nitrogen (N)", "Phosphorus (P)", "Potassium (K)", "Yeild (Q/acre)"],
+      "coverage": "Unspecified region; the source does not identify a country or crop label.",
+      "purpose": "Relate rainfall, fertilizer amount, temperature, N/P/K, and yield.",
+      "limitations": "No crop label, country, season, soil type, or fertilizer unit is identified. The source also contains spelling inconsistencies in column names.",
+      "uganda_adaptation": "Use only as a general demonstration of fertilizer/rainfall/yield relationships. Do not infer Uganda yield expectations or fertilizer rates from this dataset."
+    }
+  ]
+}
