@@ -150,12 +150,15 @@ export async function createOrder(input: {
 
   const txResult = await withPgTransaction(async (client) => {
     const pgRes = await client.query<Record<string, unknown>>(
-      `INSERT INTO orders (buyer_profile_id, order_number, total_amount, currency, status, shipping_address, billing_address, notes)
-       VALUES ($1, $2, $3, 'UGX', 'pending', $4, $5, $6)
+      `WITH next_id AS (
+         SELECT nextval(pg_get_serial_sequence('orders', 'id'))::int AS id
+       )
+       INSERT INTO orders (id, buyer_profile_id, order_number, total_amount, currency, status, shipping_address, billing_address, notes)
+       SELECT id, $1, 'ORD-' || LPAD(id::text, 6, '0'), $2, 'UGX', 'pending', $3, $4, $5
+       FROM next_id
        RETURNING *`,
       [
         input.buyer_profile_id,
-        orderNumber,
         input.total_amount,
         input.shipping_address,
         billing,
